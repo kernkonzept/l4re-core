@@ -85,8 +85,16 @@ l4_ret_t Region_handler::map(l4_addr_t adr,
   adr = l4_trunc_page(adr);
   l4_addr_t offs = adr - r.start();
   auto f = map_flags(flags());
+#ifdef CONFIG_MMU
   if (!need_w)
     f -= L4Re::Dataspace::F::W;
+#else
+  // Without MMU, always map with "write" included to save MPU regions. This is
+  // valid because on no-MMU, Moe only uses contiguous dataspaces which allocate
+  // all their memory at creation. A write fault triggers no copy or allocation.
+  // On MMU, dropping "write" on read faults is needed for copy-on-write.
+  static_cast<void>(need_w);
+#endif
 
   static Snd_fpage::Cacheopt const cache_map[] =
     { Snd_fpage::None, Snd_fpage::Buffered, Snd_fpage::Uncached,
