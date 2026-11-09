@@ -81,9 +81,68 @@ Page_bitmap::Page_bitmap(unsigned num_bits) noexcept
 }
 
 
+#ifndef CONFIG_MMU
+/**
+ * Allocate `size` bytes from the pool.
+ *
+ * \retval >= 0         Offset of the allocation within the pool dataspace.
+ * \retval -L4_ENOMEM   No free range of the requested size.
+ */
+long
+Anon_pool::alloc(l4_size_t size) noexcept
+{
+  unsigned pages = l4_round_page(size) >> L4_PAGESHIFT;
+  unsigned run = 0;
+  for (unsigned i = 0; i < Pages; ++i)
+    {
+      if (_used[i])
+        {
+          run = 0;
+          continue;
+        }
+
+      if (++run < pages)
+        continue;
+
+      unsigned first = i + 1 - pages;
+      for (unsigned p = first; p <= i; ++p)
+        _used.set_bit(p);
+
+      return static_cast<long>(first) << L4_PAGESHIFT;
+    }
+
+  return -L4_ENOMEM;
+}
+
+/**
+ * Return a page-aligned range of the pool for reuse.
+ */
+void
+Anon_pool::release(l4_size_t offs, l4_size_t size) noexcept
+{
+  unsigned end = (offs + size) >> L4_PAGESHIFT;
+  for (unsigned p = offs >> L4_PAGESHIFT; p < end; ++p)
+    _used.clear_bit(p);
+}
+#endif
+
 Region_map::Region_map()
   : Base(0,0)
 {}
+
+void *
+Region_map::attach(void *addr, unsigned long size, Region_handler const &hdlr,
+                   L4Re::Rm::Flags attach_flags, unsigned char align,
+                   char const *name, unsigned name_len,
+                   L4Re::Rm::Offset backing_offset) noexcept
+{
+  void *start = Base::attach(addr, size, hdlr, attach_flags, align, name,
+                             name_len, backing_offset);
+  if (start == L4_INVALID_PTR)
+    hdlr.release_anon_mem(size);
+
+  return start;
+}
 
 void
 Region_map::init()
@@ -128,15 +187,31 @@ Region_handler::init(Region_map *rm, unsigned long size) noexcept
 
   _anon_mem = cxx::move(alloc.result().ds);
   _anon_offs = alloc.result().offs;
+  _anon_pool = cxx::move(alloc.result().pool);
 
   if (!(_flags & Rm::F::Anonymous))
     // TODO: implement map+copy if copy_in fails...
     if (l4_ret_t err = _anon_mem->copy_in(_anon_offs, _mem.itas_cap(),
                                           l4_trunc_page(_offs), size);
         err < 0)
-      return err;
+      {
+        release_anon_mem(size);
+        return err;
+      }
 
   return 0;
+#endif
+}
+
+/**
+ * Return the anonymous memory of a handler that was not attached.
+ */
+void
+Region_handler::release_anon_mem([[maybe_unused]] unsigned long size) const noexcept
+{
+#ifndef CONFIG_MMU
+  if (_anon_pool)
+    _anon_pool->release(_anon_offs, l4_round_page(size));
 #endif
 }
 
@@ -336,6 +411,11 @@ Region_handler::free(l4_addr_t start, unsigned long size) const noexcept
 #endif
 
   _anon_mem->clear(_anon_offs + start, size);
+
+#ifndef CONFIG_MMU
+  if (_anon_pool)
+    _anon_pool->release(_anon_offs + start, size);
+#endif
 }
 
 l4_ret_t
@@ -564,6 +644,8 @@ Region_map::alloc_anon_mem(l4_size_t size)
     }
 
   size = l4_round_page(size);
+
+#ifdef CONFIG_MMU
   if (!_anon_mem || size > Ds_pool_size - _anon_offset)
     {
       cxx::Result<Ds_alloc> alloc = alloc_ds(Ds_pool_size);
@@ -578,6 +660,28 @@ Region_map::alloc_anon_mem(l4_size_t size)
   cxx::Result<Anon_alloc> res(Anon_alloc{_anon_mem, _anon_page_bm, _anon_offset});
   _anon_offset += size;
   return res;
+#else
+  for (Anon_pool *pool: _anon_pools)
+    if (long offs = pool->alloc(size); offs >= 0)
+      return Anon_alloc{pool->ds(), Page_bitmap_ptr(),
+                        static_cast<l4_size_t>(offs), cxx::ref_ptr(pool)};
+
+  cxx::Result<Ds_alloc> alloc = alloc_ds(Anon_pool::Size);
+  if (!alloc)
+    return cxx::Error(alloc.error());
+
+  Anon_pool *pool = new Anon_pool(alloc.result().ds);
+  if (!pool)
+    return cxx::Error(-L4_ENOMEM);
+
+  _anon_pools.push_front(pool);
+  // Keep the newest pool even if all its allocations are freed again.
+  _anon_pool_cache = cxx::ref_ptr(pool);
+
+  long offs = pool->alloc(size);
+  return Anon_alloc{pool->ds(), Page_bitmap_ptr(),
+                    static_cast<l4_size_t>(offs), cxx::ref_ptr(pool)};
+#endif
 }
 
 

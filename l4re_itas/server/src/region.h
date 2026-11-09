@@ -10,6 +10,7 @@
 #include <stdlib.h>
 
 #include <l4/cxx/bitmap>
+#include <l4/cxx/hlist>
 #include <l4/cxx/ref_ptr>
 #include <l4/re/dataspace>
 #include <l4/re/debug>
@@ -57,6 +58,41 @@ private:
 
 using Page_bitmap_ptr = cxx::Ref_ptr<Page_bitmap>;
 
+#ifndef CONFIG_MMU
+/**
+ * Dataspace shared by small anonymous allocations; freed pages are reused.
+ */
+class Anon_pool : public cxx::Ref_obj, public cxx::H_list_item
+{
+public:
+  static constexpr l4_size_t Size = 256UL << 10;  // 256 KiB
+
+  explicit Anon_pool(L4Re::Shared_cap<L4Re::Dataspace> const &ds) noexcept
+  : _ds(ds)
+  { _used.clear_all(); }
+
+  static void *operator new(l4_size_t sz) noexcept
+  { return malloc(sz); }
+
+  void operator delete(void *ptr)
+  { free(ptr); }
+
+  L4Re::Shared_cap<L4Re::Dataspace> const &ds() const noexcept
+  { return _ds; }
+
+  long alloc(l4_size_t size) noexcept;
+  void release(l4_size_t offs, l4_size_t size) noexcept;
+
+private:
+  static constexpr unsigned Pages = Size / L4_PAGESIZE;
+
+  L4Re::Shared_cap<L4Re::Dataspace> _ds;
+  cxx::Bitmap<Pages> _used;
+};
+
+using Anon_pool_ptr = cxx::Ref_ptr<Anon_pool>;
+#endif
+
 class Region_map;
 
 class Region_handler
@@ -67,6 +103,8 @@ class Region_handler
   L4Re::Shared_cap<L4Re::Dataspace> _anon_mem;
 #ifdef CONFIG_MMU
   Page_bitmap_ptr _anon_pages;
+#else
+  Anon_pool_ptr _anon_pool;
 #endif
   l4_cap_idx_t _client_cap = L4_INVALID_CAP;
   L4Re::Rm::Region_flags _flags = L4Re::Rm::Region_flags(0);
@@ -90,6 +128,7 @@ public:
   {}
 
   int init(Region_map *rm, unsigned long size) noexcept;
+  void release_anon_mem(unsigned long size) const noexcept;
 
   L4::Cap<L4Re::Dataspace> memory() const noexcept
   { return _mem.itas_cap(); }
@@ -144,9 +183,9 @@ private:
   /// Threshold above which a dedicated dataspace is always allocated
   static constexpr l4_size_t Ds_threshold = 32UL << 20;   // 32 MiB
 #else
-  // Use much smaller values on no-MMU systems.
-  static constexpr l4_size_t Ds_pool_size = 256UL << 10;  // 256 KiB
+  // Use a much smaller value on no-MMU systems.
   static constexpr l4_size_t Ds_threshold = 32UL << 10;   // 32 KiB
+  static_assert(Ds_threshold <= Anon_pool::Size);
 #endif
 
 public:
@@ -174,6 +213,12 @@ public:
   Region_map();
   virtual ~Region_map() {}
 
+  void *attach(void *addr, unsigned long size, Region_handler const &hdlr,
+               L4Re::Rm::Flags attach_flags = L4Re::Rm::Flags(0),
+               unsigned char align = L4_PAGESHIFT,
+               char const *name = nullptr, unsigned name_len = 0,
+               L4Re::Rm::Offset backing_offset = 0) noexcept;
+
   void init();
 
   void debug_dump(unsigned long function) const;
@@ -185,6 +230,9 @@ public:
     L4Re::Shared_cap<L4Re::Dataspace> ds;
     Page_bitmap_ptr page_bm;
     l4_size_t offs;
+#ifndef CONFIG_MMU
+    Anon_pool_ptr pool = Anon_pool_ptr();
+#endif
   };
 
   cxx::Result<Anon_alloc> alloc_anon_mem(l4_size_t size);
@@ -199,9 +247,14 @@ private:
   cxx::Result<Ds_alloc> alloc_ds(l4_size_t size);
 
   Ds_cap_references _ds_cap_refs;
+#ifdef CONFIG_MMU
   L4Re::Shared_cap<L4Re::Dataspace> _anon_mem;
   Page_bitmap_ptr _anon_page_bm;
   l4_addr_t _anon_offset = 0;
+#else
+  cxx::H_list<Anon_pool> _anon_pools;
+  Anon_pool_ptr _anon_pool_cache;
+#endif
 };
 
 class Region_map_svr
@@ -237,7 +290,12 @@ public:
                            region_flags);
     if (int err = handler.init(&_region_map, end - start + 1); err < 0)
       return false;
-    return _region_map.add_region(region, handler);
+    if (!_region_map.add_region(region, handler))
+      {
+        handler.release_anon_mem(end - start + 1);
+        return false;
+      }
+    return true;
   }
 
   l4_addr_t attach_area(l4_addr_t addr, unsigned long size,
