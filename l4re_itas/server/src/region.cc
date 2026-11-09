@@ -114,6 +114,40 @@ Anon_pool::alloc(l4_size_t size) noexcept
   return -L4_ENOMEM;
 }
 
+Anon_pool::~Anon_pool() noexcept
+{
+  if (_addr == L4_INVALID_ADDR)
+    return;
+
+  L4Re::Env::env()->rm()->detach(_addr, Size, nullptr,
+                                 L4::Cap<L4::Task>::Invalid);
+  unmap_page_range(_addr, Size);
+}
+
+/**
+ * Attach the whole pool to the moe region manager and map it.
+ */
+l4_ret_t
+Anon_pool::attach() noexcept
+{
+  l4_addr_t start, end;
+  l4_ret_t ret = _ds->map_info(&start, &end);
+  if (ret < 0)
+    return ret;
+  if (ret == 0)
+    return -L4_EINVAL;
+
+  ret = L4Re::Env::env()->rm()
+          ->attach(&start, Size, Rm::F::RW,
+                   L4::Ipc::make_cap_rw(_ds.get()), 0, L4_PAGESHIFT,
+                   L4::Cap<L4::Task>::Invalid, "[anon-pool]");
+  if (ret < 0)
+    return ret;
+
+  _addr = start;
+  return L4_EOK;
+}
+
 /**
  * Return a page-aligned range of the pool for reuse.
  */
@@ -181,7 +215,9 @@ Region_handler::init(Region_map *rm, unsigned long size) noexcept
   if ((_flags & (Rm::F::Private | Rm::F::Anonymous)) == 0)
     return 0;
 
-  auto alloc = rm->alloc_anon_mem(size);
+  // Pools are mapped read-write as a whole.
+  bool pooled = (_flags & Rm::F::Rights_mask) == Rm::F::RW;
+  auto alloc = rm->alloc_anon_mem(size, pooled);
   if (!alloc)
     return alloc.error();
 
@@ -466,6 +502,12 @@ Region_handler::attached(l4_addr_t beg, l4_addr_t end) noexcept
   if (_attached)
     return true;
 
+#ifndef CONFIG_MMU
+  // The whole pool is attached to the moe region manager.
+  if (_anon_pool)
+    return true;
+#endif
+
   auto moe_rm = L4Re::Env::env()->rm();
   l4_ret_t res;
 
@@ -520,6 +562,12 @@ Region_handler::attached(l4_addr_t beg, l4_addr_t end) noexcept
 bool
 Region_handler::detached(l4_addr_t beg, l4_addr_t end) const noexcept
 {
+#ifndef CONFIG_MMU
+  // Pool pages stay mapped until the pool is freed.
+  if (_anon_pool)
+    return true;
+#endif
+
   if (_attached)
     {
       auto moe_rm = L4Re::Env::env()->rm();
@@ -630,9 +678,13 @@ Region_map::alloc_ds(l4_size_t size)
 }
 
 cxx::Result<Region_map::Anon_alloc>
-Region_map::alloc_anon_mem(l4_size_t size)
+Region_map::alloc_anon_mem(l4_size_t size, [[maybe_unused]] bool pooled)
 {
+#ifdef CONFIG_MMU
   if (size >= Ds_threshold)
+#else
+  if (size >= Ds_threshold || !pooled)
+#endif
     {
       cxx::Result<Ds_alloc> alloc = alloc_ds(size);
       if (!alloc)
@@ -673,6 +725,12 @@ Region_map::alloc_anon_mem(l4_size_t size)
   Anon_pool *pool = new Anon_pool(alloc.result().ds);
   if (!pool)
     return cxx::Error(-L4_ENOMEM);
+
+  if (l4_ret_t err = pool->attach(); err < 0)
+    {
+      delete pool;
+      return cxx::Error(err);
+    }
 
   _anon_pools.push_front(pool);
   // Keep the newest pool even if all its allocations are freed again.

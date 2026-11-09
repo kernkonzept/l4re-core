@@ -71,6 +71,8 @@ public:
   : _ds(ds)
   { _used.clear_all(); }
 
+  ~Anon_pool() noexcept;
+
   static void *operator new(l4_size_t sz) noexcept
   { return malloc(sz); }
 
@@ -80,6 +82,7 @@ public:
   L4Re::Shared_cap<L4Re::Dataspace> const &ds() const noexcept
   { return _ds; }
 
+  l4_ret_t attach() noexcept;
   long alloc(l4_size_t size) noexcept;
   void release(l4_size_t offs, l4_size_t size) noexcept;
 
@@ -87,6 +90,7 @@ private:
   static constexpr unsigned Pages = Size / L4_PAGESIZE;
 
   L4Re::Shared_cap<L4Re::Dataspace> _ds;
+  l4_addr_t _addr = L4_INVALID_ADDR;
   cxx::Bitmap<Pages> _used;
 };
 
@@ -235,7 +239,7 @@ public:
 #endif
   };
 
-  cxx::Result<Anon_alloc> alloc_anon_mem(l4_size_t size);
+  cxx::Result<Anon_alloc> alloc_anon_mem(l4_size_t size, bool pooled = true);
 
 private:
   struct Ds_alloc
