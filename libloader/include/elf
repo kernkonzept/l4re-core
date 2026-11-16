@@ -512,6 +512,32 @@ struct Phdr_dynamic
   }
 };
 
+/*
+ * Find the address of the program headers in the PT_LOAD segment that
+ * contains them. Used for binaries without a PT_PHDR segment.
+ */
+struct Phdr_load_phdrs
+{
+  l4_addr_t offset;
+  l4_size_t size;
+  mutable l4_addr_t phdrs = 0;
+
+  Phdr_load_phdrs(l4_addr_t offset, l4_size_t size)
+  : offset(offset), size(size)
+  {}
+
+  void operator () (Elf_phdr const &ph) const
+  {
+    if (phdrs || ph.type() != PT_LOAD)
+      return;
+    if (offset < ph.offset() || size > ph.filesz()
+        || offset - ph.offset() > ph.filesz() - size)
+      return;
+
+    phdrs = ph.paddr() + (offset - ph.offset());
+  }
+};
+
 template< typename App_model >
 struct Phdr_l4re_elf_aux
 {
@@ -620,6 +646,13 @@ public:
 
     Phdr_dynamic<App_model> dyn_info(mm, bin);
     elf.iterate_phdr(dyn_info);
+    if (!dyn_info.phdrs)
+      {
+        Phdr_load_phdrs load_phdrs(elf.ehdr()->phdrs_offset(),
+                                   elf.ehdr()->phdr_size() * elf.num_phdrs());
+        elf.iterate_phdr(load_phdrs);
+        dyn_info.phdrs = load_phdrs.phdrs;
+      }
 
     L4Re::Rm::Flags r_flags(0);
     l4_addr_t _base = 0;
