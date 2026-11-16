@@ -143,6 +143,9 @@ public:
      * system may be over-committed and there is globally not enough memory
      * left. Also, if the quota is already used up for sub-factories (see
      * `quota_used`), there may be not enough quota left.
+     *
+     * \note On an over-committed system, this value can reflect the memory
+     *       usage of other clients.
      */
     l4_size_t mem_free;
   };
