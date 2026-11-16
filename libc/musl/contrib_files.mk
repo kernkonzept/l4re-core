@@ -515,6 +515,17 @@ define SRC_regex
   tre-mem
 endef
 
+define SRC_search
+  hsearch
+  insque
+  lsearch
+  tdelete
+  tdestroy
+  tfind
+  tsearch
+  twalk
+endef
+
 define SRC_syscalls
   __SYS_writev
 endef

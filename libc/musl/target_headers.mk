@@ -81,6 +81,7 @@ define HDR_common
   pty.h
   pwd.h
   sched.h
+  search.h
   regex.h
   setjmp.h
   shadow.h
