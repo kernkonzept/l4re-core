@@ -1,7 +1,35 @@
 #include "pthread_impl.h"
 
+#include <l4/sys/cache.h>
 #include <l4/sys/utcb.h>
 #include <stddef.h>
+
+/*
+ * Make instruction fetches coherent with prior stores to [start, end).
+ *
+ * GCC implements __builtin___clear_cache() on RISC-V with a call to this
+ * function, which glibc and musl provide on Linux as a wrapper around the
+ * riscv_flush_icache system call. JIT compilers and other code generators
+ * depend on it.
+ *
+ * flags follows the Linux ABI: bit 0 (SYS_RISCV_FLUSH_ICACHE_LOCAL) restricts
+ * the flush to the calling hart, all other bits are reserved. As
+ * l4_cache_coherent() does not distinguish between local and global, both
+ * cases end up with the same operation.
+ */
+int
+__riscv_flush_icache(void *start, void *end, unsigned long flags)
+{
+  if (flags & ~1UL)
+    {
+      errno = EINVAL;
+      return -1;
+    }
+
+  l4_cache_coherent((unsigned long)start, (unsigned long)end);
+  return 0;
+}
+weak_alias(__riscv_flush_icache, riscv_flush_icache);
 
 int
 ptlc_set_tp(void *tls_tp)
