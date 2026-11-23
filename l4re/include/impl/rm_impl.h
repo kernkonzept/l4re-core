@@ -53,7 +53,9 @@ Rm::attach(l4_addr_t *start, unsigned long size, Rm::Flags flags,
 #ifdef CONFIG_MMU
   if ((flags & (F::Eager_map | F::No_eager_map)) == F::Eager_map)
 #else
-  if (!(flags & F::No_eager_map) && mem.is_valid())
+  if (!(flags & F::No_eager_map)
+      && (mem.is_valid()
+          || ((flags & F::Anonymous) && (flags & F::Rights_mask))))
 #endif
     page_in(*start, size, flags.region_flags() & F::RWX, task);
 
