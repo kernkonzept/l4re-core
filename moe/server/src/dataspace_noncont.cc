@@ -45,9 +45,6 @@ Moe::Dataspace_noncont::free_page(Page &p) const noexcept
 Moe::Dataspace::Address
 Moe::Dataspace_noncont::map_address(l4_addr_t offset, Flags flags) const
 {
-  // XXX: There may be a problem with data spaces with
-  //      page_size() > L4_PAGE_SIZE
-  //      MUST review that!!
   if (!check_limit(offset))
     return Address(-L4_ERANGE);
 
@@ -96,9 +93,43 @@ Moe::Dataspace_noncont::map_address(l4_addr_t offset, Flags flags) const
 }
 
 Moe::Dataspace::Address
-Moe::Dataspace_noncont::address(l4_addr_t offset, Flags flags, l4_addr_t,
-                                l4_addr_t, l4_addr_t) const
-{ return map_address(offset, flags); }
+Moe::Dataspace_noncont::address(l4_addr_t offset, Flags flags,
+                                l4_addr_t hot_spot, l4_addr_t min,
+                                l4_addr_t max) const
+{
+  Address a = map_address(offset, flags);
+  if (a.is_nil() || page_shift() == L4_PAGESHIFT)
+    return a;
+
+  l4_addr_t const diff = offset ^ hot_spot;
+  min = l4_trunc_page(min);
+
+  /*
+   * A page larger than L4_PAGESIZE is mapped only as far as it fits into the
+   * target window [min, max] at the same position relative to the hot spot.
+   * The page is physically contiguous, so any aligned part of it can be
+   * mapped.
+   */
+  unsigned char order = page_shift();
+  for (; order > L4_PAGESHIFT; --order)
+    {
+      // Do offset and hot_spot have the same position within the flexpage?
+      l4_addr_t mask = (1UL << order) - 1;
+      if (diff & mask)
+        continue;
+
+      // Does the target flexpage around hot_spot stay within [min, max]?
+      l4_addr_t base = l4_trunc_size(hot_spot, order);
+      if (base < min || base + mask > max)
+        continue;
+
+      break;
+    }
+
+  l4_addr_t in_page = offset & (page_size() - 1);
+  return Address(a.bs() + l4_trunc_size(in_page, order), order,
+                 flags & map_flags(), in_page & ((1UL << order) - 1));
+}
 
 l4_ret_t
 Moe::Dataspace_noncont::copy_address(l4_addr_t offset, Flags flags,
@@ -174,8 +205,9 @@ namespace {
   {
   public:
     Mem_one_page(unsigned long size, Flags flags,
-                 Single_page_alloc_base::Config cfg) noexcept
-    : Moe::Dataspace_noncont(size, cfg, flags)
+                 Single_page_alloc_base::Config cfg,
+                 unsigned char page_shift) noexcept
+    : Moe::Dataspace_noncont(size, cfg, flags, page_shift)
     {}
 
     ~Mem_one_page() noexcept
@@ -200,8 +232,8 @@ namespace {
     unsigned long meta_size() const noexcept
     { return (l4_round_size(num_pages()*sizeof(unsigned long), Meta_align_bits)); }
     Mem_small(unsigned long size, Flags flags,
-              Single_page_alloc_base::Config cfg)
-    : Moe::Dataspace_noncont(size, cfg, flags)
+              Single_page_alloc_base::Config cfg, unsigned char page_shift)
+    : Moe::Dataspace_noncont(size, cfg, flags, page_shift)
     {
       void *p = qalloc()->alloc_pages(meta_size(), Meta_align, cfg);
       memset(p, 0, meta_size());
@@ -269,8 +301,8 @@ namespace {
     { return l4_round_size(entries1() * sizeof(L1 *), 10); }
 
     Mem_big(unsigned long size, Flags flags,
-            Single_page_alloc_base::Config cfg)
-    : Moe::Dataspace_noncont(size, cfg, flags)
+            Single_page_alloc_base::Config cfg, unsigned char page_shift)
+    : Moe::Dataspace_noncont(size, cfg, flags, page_shift)
     {
       void *p = qalloc()->alloc_pages(meta1_size(), 1024, cfg);
       memset(p, 0, meta1_size());
@@ -322,13 +354,14 @@ namespace {
 Moe::Dataspace_noncont *
 Moe::Dataspace_noncont::create(Moe::Q_alloc *q, unsigned long size,
                                Single_page_alloc_base::Config cfg,
-                               Flags flags)
+                               Flags flags, unsigned char page_shift)
 {
-  if (size <= L4_PAGESIZE)
-    return q->make_obj<Mem_one_page>(size, flags, cfg);
-  else if (size <= L4_PAGESIZE * (L4_PAGESIZE / sizeof(unsigned long)))
-    return q->make_obj<Mem_small>(size, flags, cfg);
+  unsigned long pages = (size + (1UL << page_shift) - 1) >> page_shift;
+  if (pages <= 1)
+    return q->make_obj<Mem_one_page>(size, flags, cfg, page_shift);
+  else if (pages <= L4_PAGESIZE / sizeof(unsigned long))
+    return q->make_obj<Mem_small>(size, flags, cfg, page_shift);
   else
-    return q->make_obj<Mem_big>(size, flags, cfg);
+    return q->make_obj<Mem_big>(size, flags, cfg, page_shift);
 }
 

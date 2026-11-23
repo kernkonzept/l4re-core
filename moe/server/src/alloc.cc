@@ -76,7 +76,10 @@ Allocator::alloc(long size, Single_page_alloc_base::Config cfg,
       if (size < 0)
         throw L4::Bounds_error("invalid size");
 
-      mo = Moe::Dataspace_noncont::create(qalloc(), size, cfg);
+      unsigned char page_shift = (flags & L4Re::Mem_alloc::Super_pages)
+                                 ? L4_SUPERPAGESHIFT : L4_PAGESHIFT;
+      mo = Moe::Dataspace_noncont::create(qalloc(), size, cfg,
+                                          L4Re::Dataspace::F::RWX, page_shift);
       Obj_list::insert_after(mo, Obj_list::iter(this));
     }
 

@@ -60,8 +60,9 @@ public:
   bool is_static() const noexcept override { return false; }
 
   Dataspace_noncont(unsigned long size, Single_page_alloc_base::Config cfg,
-                    Flags flags = L4Re::Dataspace::F::RWX) noexcept
-  : Dataspace(size, flags | Flags(Cow_enabled), L4_LOG2_PAGESIZE),
+                    Flags flags = L4Re::Dataspace::F::RWX,
+                    unsigned char page_shift = L4_PAGESHIFT) noexcept
+  : Dataspace(size, flags | Flags(Cow_enabled), page_shift),
     _pages(0), _cfg(cfg)
   {}
 
@@ -105,7 +106,8 @@ public:
 
   static Dataspace_noncont *create(Q_alloc *q, unsigned long size,
                                    Single_page_alloc_base::Config cfg,
-                                   Flags flags = L4Re::Dataspace::F::RWX);
+                                   Flags flags = L4Re::Dataspace::F::RWX,
+                                   unsigned char page_shift = L4_PAGESHIFT);
 
 protected:
   Single_page_alloc_base::Config cfg() const { return _cfg; }
