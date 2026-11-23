@@ -82,6 +82,13 @@ Page_bitmap::Page_bitmap(unsigned num_bits) noexcept
 
 
 #ifndef CONFIG_MMU
+Anon_pool::Anon_pool(L4Re::Shared_cap<L4Re::Dataspace> const &ds,
+                     l4_size_t size) noexcept
+: Bitmap_base(&_storage), _ds(ds), _size(size)
+{
+  memset(bit_buffer(), 0, bit_buffer_bytes(size >> L4_PAGESHIFT));
+}
+
 /**
  * Allocate `size` bytes from the pool.
  *
@@ -92,10 +99,11 @@ long
 Anon_pool::alloc(l4_size_t size) noexcept
 {
   unsigned pages = l4_round_page(size) >> L4_PAGESHIFT;
+  unsigned num = _size >> L4_PAGESHIFT;
   unsigned run = 0;
-  for (unsigned i = 0; i < Pages; ++i)
+  for (unsigned i = 0; i < num; ++i)
     {
-      if (_used[i])
+      if ((*this)[i])
         {
           run = 0;
           continue;
@@ -106,7 +114,7 @@ Anon_pool::alloc(l4_size_t size) noexcept
 
       unsigned first = i + 1 - pages;
       for (unsigned p = first; p <= i; ++p)
-        _used.set_bit(p);
+        set_bit(p);
 
       return static_cast<long>(first) << L4_PAGESHIFT;
     }
@@ -119,9 +127,9 @@ Anon_pool::~Anon_pool() noexcept
   if (_addr == L4_INVALID_ADDR)
     return;
 
-  L4Re::Env::env()->rm()->detach(_addr, Size, nullptr,
+  L4Re::Env::env()->rm()->detach(_addr, _size, nullptr,
                                  L4::Cap<L4::Task>::Invalid);
-  unmap_page_range(_addr, Size);
+  unmap_page_range(_addr, _size);
 }
 
 /**
@@ -138,7 +146,7 @@ Anon_pool::attach() noexcept
     return -L4_EINVAL;
 
   ret = L4Re::Env::env()->rm()
-          ->attach(&start, Size, Rm::F::RW,
+          ->attach(&start, _size, Rm::F::RW,
                    L4::Ipc::make_cap_rw(_ds.get()), 0, L4_PAGESHIFT,
                    L4::Cap<L4::Task>::Invalid, "[anon-pool]");
   if (ret < 0)
@@ -156,7 +164,7 @@ Anon_pool::release(l4_size_t offs, l4_size_t size) noexcept
 {
   unsigned end = (offs + size) >> L4_PAGESHIFT;
   for (unsigned p = offs >> L4_PAGESHIFT; p < end; ++p)
-    _used.clear_bit(p);
+    clear_bit(p);
 }
 #endif
 
@@ -718,20 +726,20 @@ Region_map::alloc_anon_mem(l4_size_t size, [[maybe_unused]] bool pooled)
       return Anon_alloc{pool->ds(), Page_bitmap_ptr(),
                         static_cast<l4_size_t>(offs), cxx::ref_ptr(pool)};
 
-  cxx::Result<Ds_alloc> alloc = alloc_ds(Anon_pool::Size);
-  if (!alloc)
-    return cxx::Error(alloc.error());
+  // Each new pool is as large as all existing pools together.
+  l4_size_t pool_size = 0;
+  for (Anon_pool *pool: _anon_pools)
+    pool_size += pool->size();
+  pool_size = cxx::max(pool_size, Anon_pool::Min_size);
+  pool_size = cxx::max(cxx::min(pool_size, Anon_pool::Max_size), size);
 
-  Anon_pool *pool = new Anon_pool(alloc.result().ds);
-  if (!pool)
-    return cxx::Error(-L4_ENOMEM);
+  cxx::Result<Anon_pool *> res = create_anon_pool(pool_size);
+  if (!res && pool_size > size)
+    res = create_anon_pool(size);
+  if (!res)
+    return cxx::Error(res.error());
 
-  if (l4_ret_t err = pool->attach(); err < 0)
-    {
-      delete pool;
-      return cxx::Error(err);
-    }
-
+  Anon_pool *pool = res.result();
   _anon_pools.push_front(pool);
   // Keep the newest pool even if all its allocations are freed again.
   _anon_pool_cache = cxx::ref_ptr(pool);
@@ -742,6 +750,31 @@ Region_map::alloc_anon_mem(l4_size_t size, [[maybe_unused]] bool pooled)
 #endif
 }
 
+#ifndef CONFIG_MMU
+/**
+ * Allocate a pool dataspace of `size` bytes and attach it.
+ */
+cxx::Result<Anon_pool *>
+Region_map::create_anon_pool(l4_size_t size)
+{
+  cxx::Result<Ds_alloc> alloc = alloc_ds(size);
+  if (!alloc)
+    return cxx::Error(alloc.error());
+
+  Anon_pool *pool = Anon_pool::create(alloc.result().ds, size);
+  if (!pool)
+    return cxx::Error(-L4_ENOMEM);
+
+  l4_ret_t err = pool->attach();
+  if (err < 0)
+    {
+      delete pool;
+      return cxx::Error(err);
+    }
+
+  return pool;
+}
+#endif
 
 void Region_map_svr::init_cow()
 {

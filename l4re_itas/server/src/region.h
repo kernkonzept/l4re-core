@@ -60,38 +60,47 @@ using Page_bitmap_ptr = cxx::Ref_ptr<Page_bitmap>;
 
 #ifndef CONFIG_MMU
 /**
- * Dataspace shared by small anonymous allocations; freed pages are reused.
+ * Dataspace shared by anonymous allocations; freed pages are reused.
  */
-class Anon_pool : public cxx::Ref_obj, public cxx::H_list_item
+class Anon_pool : public cxx::Ref_obj, public cxx::H_list_item,
+                  private cxx::Bitmap_base
 {
-public:
-  static constexpr l4_size_t Size = 256UL << 10;  // 256 KiB
+  Anon_pool(L4Re::Shared_cap<L4Re::Dataspace> const &ds,
+            l4_size_t size) noexcept;
 
-  explicit Anon_pool(L4Re::Shared_cap<L4Re::Dataspace> const &ds) noexcept
-  : _ds(ds)
-  { _used.clear_all(); }
+  static void *operator new(l4_size_t sz, unsigned pages) noexcept
+  { return malloc(sz + bit_buffer_bytes(pages)); }
+
+public:
+  /// Size of the first pool
+  static constexpr l4_size_t Min_size = 256UL << 10;  // 256 KiB
+  /// Maximum size of a pool
+  static constexpr l4_size_t Max_size = 64UL << 20;   // 64 MiB
 
   ~Anon_pool() noexcept;
-
-  static void *operator new(l4_size_t sz) noexcept
-  { return malloc(sz); }
 
   void operator delete(void *ptr)
   { free(ptr); }
 
+  static Anon_pool *create(L4Re::Shared_cap<L4Re::Dataspace> const &ds,
+                           l4_size_t size) noexcept
+  { return new (size >> L4_PAGESHIFT) Anon_pool(ds, size); }
+
   L4Re::Shared_cap<L4Re::Dataspace> const &ds() const noexcept
   { return _ds; }
+
+  l4_size_t size() const noexcept
+  { return _size; }
 
   l4_ret_t attach() noexcept;
   long alloc(l4_size_t size) noexcept;
   void release(l4_size_t offs, l4_size_t size) noexcept;
 
 private:
-  static constexpr unsigned Pages = Size / L4_PAGESIZE;
-
   L4Re::Shared_cap<L4Re::Dataspace> _ds;
+  l4_size_t _size;
   l4_addr_t _addr = L4_INVALID_ADDR;
-  cxx::Bitmap<Pages> _used;
+  char _storage[];  // flexible array member - extension by gcc/clang
 };
 
 using Anon_pool_ptr = cxx::Ref_ptr<Anon_pool>;
@@ -187,9 +196,8 @@ private:
   /// Threshold above which a dedicated dataspace is always allocated
   static constexpr l4_size_t Ds_threshold = 32UL << 20;   // 32 MiB
 #else
-  // Use a much smaller value on no-MMU systems.
-  static constexpr l4_size_t Ds_threshold = 32UL << 10;   // 32 KiB
-  static_assert(Ds_threshold <= Anon_pool::Size);
+  /// Threshold above which a dedicated dataspace is always allocated
+  static constexpr l4_size_t Ds_threshold = Anon_pool::Max_size;
 #endif
 
 public:
@@ -249,6 +257,9 @@ private:
   };
 
   cxx::Result<Ds_alloc> alloc_ds(l4_size_t size);
+#ifndef CONFIG_MMU
+  cxx::Result<Anon_pool *> create_anon_pool(l4_size_t size);
+#endif
 
   Ds_cap_references _ds_cap_refs;
 #ifdef CONFIG_MMU
