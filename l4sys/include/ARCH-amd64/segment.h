@@ -13,10 +13,6 @@
 #ifndef __L4_SYS__ARCH_X86__SEGMENT_H__
 #define __L4_SYS__ARCH_X86__SEGMENT_H__
 
-#ifndef L4API_l4f
-#error This header file can only be used with a L4API version!
-#endif
-
 #include <l4/sys/ipc.h>
 
 /**
