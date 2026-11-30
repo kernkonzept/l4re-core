@@ -97,7 +97,7 @@ public:
           break;
 
         l4_addr_t mask = ~(~0UL << (order + 1));
-        if (local_addr == ~0UL || ((addr ^ local_addr) & mask))
+        if ((addr ^ local_addr) & mask)
           break;
 
         ++order;
