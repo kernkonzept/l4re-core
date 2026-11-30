@@ -100,6 +100,9 @@ Single_page_alloc_base::_alloc_max(size_t min, size_t *max, size_t align,
               break; // successful allocation
             }
         }
+
+      if (ret)
+        break;
     }
 
   if (page_alloc_debug)
@@ -123,6 +126,9 @@ Single_page_alloc_base::_alloc(Nothrow, size_t size, size_t align, Config cfg)
           if (ret)
             break; // successful allocation
         }
+
+      if (ret)
+        break;
     }
 
   if (page_alloc_debug)
