@@ -65,31 +65,23 @@ typedef l4_int64_t      Elf64_Sxword; /**< size 8 align 8 \ingroup l4util_elf*/
 #define _ElfW(e,w,t)    __ElfW(e, w, _##t)
 #define __ElfW(e,w,t)   e##w##t
 
-#if defined(ARCH_x86)
+#if defined(__i386__)
 # define L4_ARCH_EI_DATA      ELFDATA2LSB
 # define L4_ARCH_E_MACHINE    EM_386
 # define L4_ARCH_EI_CLASS     ELFCLASS32
-#elif defined(ARCH_amd64)
+#elif defined(__x86_64__)
 # define L4_ARCH_EI_DATA      ELFDATA2LSB
 # define L4_ARCH_E_MACHINE    EM_X86_64
 # define L4_ARCH_EI_CLASS     ELFCLASS64
-#elif defined(ARCH_arm)
+#elif defined(__arm__)
 # define L4_ARCH_EI_DATA      ELFDATA2LSB
 # define L4_ARCH_E_MACHINE    EM_ARM
 # define L4_ARCH_EI_CLASS     ELFCLASS32
-#elif defined(ARCH_arm64)
+#elif defined(__aarch64__)
 # define L4_ARCH_EI_DATA      ELFDATA2LSB
 # define L4_ARCH_E_MACHINE    EM_AARCH64
 # define L4_ARCH_EI_CLASS     ELFCLASS64
-#elif defined(ARCH_ppc32)
-# define L4_ARCH_EI_DATA      ELFDATA2MSB
-# define L4_ARCH_E_MACHINE    EM_PPC
-# define L4_ARCH_EI_CLASS     ELFCLASS32
-#elif defined(ARCH_sparc)
-# define L4_ARCH_EI_DATA      ELFDATA2MSB
-# define L4_ARCH_E_MACHINE    EM_SPARC
-# define L4_ARCH_EI_CLASS     ELFCLASS32
-#elif defined(ARCH_mips)
+#elif defined(__mips__)
 # define L4_ARCH_EI_DATA      ELFDATA2LSB
 # define L4_ARCH_E_MACHINE    EM_MIPS
 # ifdef __mips64
@@ -97,7 +89,7 @@ typedef l4_int64_t      Elf64_Sxword; /**< size 8 align 8 \ingroup l4util_elf*/
 # else
 #  define L4_ARCH_EI_CLASS     ELFCLASS32
 # endif
-#elif defined(ARCH_riscv)
+#elif defined(__riscv)
 # define L4_ARCH_EI_DATA      ELFDATA2LSB
 # define L4_ARCH_E_MACHINE    EM_RISCV
 # if __riscv_xlen == 64

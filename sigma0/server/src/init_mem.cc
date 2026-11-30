@@ -18,7 +18,7 @@ using L4::Kip::Mem_desc;
 void
 init_memory(l4_kernel_info_t *info)
 {
-#ifdef ARCH_x86
+#ifdef __i386__
   char kip_syscalls = info->kip_sys_calls;
 
   L4::cout << "  Found Fiasco: KIP syscalls: "

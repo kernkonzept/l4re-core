@@ -124,7 +124,7 @@ L4_INLINE int
 l4_cache_dma_coherent(unsigned long start,
                       unsigned long end) L4_NOTHROW;
 
-#if !defined(ARCH_arm64)
+#if !defined(__aarch64__)
 /**
  * Make memory coherent for use with external memory; writes back to PoC.
  * \ingroup l4_cache_api

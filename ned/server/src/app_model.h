@@ -32,7 +32,7 @@ struct App_model : public Ldr::Base_app_model<Stack>
 
   enum
   {
-#ifdef ARCH_mips
+#ifdef __mips__
     Utcb_area_start        = 0x73000000, // this needs to be lower on MIPS
 #else
     Utcb_area_start        = 0xb3000000,

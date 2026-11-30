@@ -228,7 +228,7 @@ Moe_app_model::Moe_app_model(App_task *t, cxx::String const &prog,
 {
   enum
   {
-#ifdef ARCH_mips
+#ifdef __mips__
     Utcb_area_start        = 0x73000000, // this needs to be lower on MIPS
 #else
     Utcb_area_start        = 0xb3000000,

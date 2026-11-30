@@ -62,7 +62,7 @@ __pthread_setcanceltype(int type, int * oldtype)
 }
 L4_STRONG_ALIAS(__pthread_setcanceltype, pthread_setcanceltype)
 
-#ifdef ARCH_mips
+#ifdef __mips__
 void pthread_handle_sigcancel(void);
 void _pthread_handle_sigcancel(void);
 void __attribute__((visibility("hidden"))) _pthread_handle_sigcancel(void)

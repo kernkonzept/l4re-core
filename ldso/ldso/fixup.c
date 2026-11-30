@@ -20,7 +20,7 @@ void __register_frame_info(void) {}
 void __deregister_frame_info_bases(void) {}
 void __register_frame_info_bases(void) {}
 
-#ifdef ARCH_arm
+#ifdef __arm__
 int __aeabi_unwind_cpp_pr0(void) { return _URC_FAILURE; }
 int __aeabi_unwind_cpp_pr1(void) { return _URC_FAILURE; }
 #endif

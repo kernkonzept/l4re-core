@@ -1845,7 +1845,7 @@ namespace std
 #define _GLIBCXX_VERBOSE 1
 
 /* Defined if as can handle rdrand. */
-#if defined(ARCH_x86) || defined(ARCH_amd64)
+#if defined(__i386__) || defined(__x86_64__)
 #define _GLIBCXX_X86_RDRAND 1
 
 /* Defined if as can handle rdseed. */

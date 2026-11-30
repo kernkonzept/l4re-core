@@ -38,10 +38,8 @@
 namespace utrace {
 
 /// Stable cache alignment to prevent false sharing.
-#if defined(ARCH_arm64)
+#if defined(__aarch64__)
   static constexpr size_t stable_cache_alignment = 256U;
-#elif defined(ARCH_ppc32)
-  static constexpr size_t stable_cache_alignment = 128U;
 #else
   static constexpr size_t stable_cache_alignment = 64U;
 #endif

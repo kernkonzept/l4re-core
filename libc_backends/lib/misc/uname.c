@@ -25,21 +25,17 @@ int uname(struct utsname *u)
   strncpy(u->version, "0.x", sizeof(u->version));
   u->version[sizeof(u->version) - 1] = 0;
 
-#ifdef ARCH_arm
+#ifdef __arm__
   strncpy(u->machine, "arm", sizeof(u->machine));
-#elif defined(ARCH_arm64)
+#elif defined(__aarch64__)
   strncpy(u->machine, "aarch64", sizeof(u->machine));
-#elif defined(ARCH_x86)
+#elif defined(__i386__)
   strncpy(u->machine, "i686", sizeof(u->machine));
-#elif defined(ARCH_amd64)
+#elif defined(__x86_64__)
   strncpy(u->machine, "x86_64", sizeof(u->machine));
-#elif defined(ARCH_ppc32)
-  strncpy(u->machine, "ppc32", sizeof(u->machine));
-#elif defined(ARCH_sparc)
-  strncpy(u->machine, "sparcv8", sizeof(u->machine));
-#elif defined(ARCH_mips)
+#elif defined(__mips__)
   strncpy(u->machine, "mips", sizeof(u->machine));
-#elif defined(ARCH_riscv)
+#elif defined(__riscv)
   strncpy(u->machine, "riscv", sizeof(u->machine));
 #else
 #error Add your arch.
