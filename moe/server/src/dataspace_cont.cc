@@ -58,7 +58,7 @@ Moe::Dataspace_cont::address(l4_addr_t offset,
         break;
 
       l4_addr_t mask = ~(~0UL << (order + 1));
-      if (hot_spot == ~0UL || ((adr ^ hot_spot) & mask))
+      if ((adr ^ hot_spot) & mask)
         break;
 
       ++order;
