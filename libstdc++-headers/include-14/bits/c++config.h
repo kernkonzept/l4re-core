@@ -36,7 +36,7 @@
 #define _GLIBCXX_RELEASE 14
 
 // The datestamp of the C++ library in compressed ISO date format.
-#define __GLIBCXX__ 20260927
+#define __GLIBCXX__ 20261206
 
 // Macros for various attributes.
 //   _GLIBCXX_PURE
