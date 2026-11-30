@@ -1,3 +1,1172 @@
+2026-12-04  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/bits/shared_ptr_base.h (_Sp_owner_less<void, void>):
+	Only define is_transparent for C++14 and later.
+	* testsuite/20_util/owner_less/void.cc: Check the type is
+	present when it should be.
+
+2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/127690
+	* acinclude.m4 (GLIBCXX_ENABLE_PBDS): New macro.
+	* configure: Regenerate.
+	* configure.ac: Use GLIBCXX_ENABLE_PBDS.
+	* include/Makefile.am (stamp-pb, install-headers): Do nothing
+	when GLIBCXX_PBDS is false.
+	* include/Makefile.in: Regenerate.
+	* include/precompiled/extc++.h: Use __has_include to
+	conditionally include pb_ds headers.
+	* testsuite/lib/libstdc++.exp (v3-build_support): Set new
+	v3-pbds variable.
+	* testsuite/libstdc++-dg/conformance.exp: Use v3-pbds to filter
+	out ext/pb_ds tests when the headers aren't present.
+
+2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/127690
+	* doc/xml/manual/evolution.xml: Document pbds deprecation.
+	* doc/xml/manual/policy_data_structures.xml: Document status
+	and deprecation.
+	* doc/html/manual/*: Regenerate.
+	* include/ext/pb_ds/tag_and_trait.hpp: Add #warning and
+	@deprecated comment.
+	* scripts/testsuite_flags.in: Add macro to suppress new warning.
+
+2026-12-03  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	* libsupc++/cxxabi.h: Drop #ifdef _GLIBCXX_CDTOR_CALLABI around
+	__cxa_atexit and __cxa_thread_atexit.
+
+2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/std/chrono (hh_mm_ss::_S_fractional_width): Return 6
+	when the value cannot be accurately represented in 18 decimal
+	digits.
+	* testsuite/libstdc++-prettyprinters/chrono.cc: Test more cases.
+	* testsuite/std/time/hh_mm_ss/1.cc: Check for correct value of
+	fractional_width.
+
+2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/pstl/parallel_backend_tbb.h (class __root_task):
+	Rename _Args and args to use reserved names.
+	* testsuite/17_intro/names.cc: Check for more non-reserved
+	names.
+
+2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+
+	* .editorconfig: Adjust rules for include/pstl headers.
+
+2026-12-03  Ralf Moll  <ralf.moll@siemens.com>
+
+	* src/c++11/facet_inst_macros.h: Add copyright and licence
+	header.
+
+2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+	    John David Anglin  <dave.anglin@bell.net>
+
+	* python/libstdcxx/v6/printers.py (find_base): New function.
+	(StdStringStreamPrinter.__init__): Use find_base to find the
+	std::basic_ios virtual base then check its _M_streambuf member.
+	Remove the _was_redirected member and use non-null _streambuf
+	to imply redirection.
+	(StdStringStreamPrinter.to_string): Check _streambuf instead of
+	_was_redirected.
+	(StdStringStreamPrinter.display_hint): Likewise.
+	* testsuite/libstdc++-prettyprinters/debug.cc: Test redirected
+	ostringstream.
+	* testsuite/libstdc++-prettyprinters/simple.cc: Likewise.
+	* testsuite/libstdc++-prettyprinters/simple11.cc: Likewise.
+
+2026-12-02  John David Anglin  <danglin@gcc.gnu.org>
+
+	* testsuite/18_support/new_aligned_wrap.cc: Skip on hppa64-*-hpux*.
+	* testsuite/20_util/from_chars/4.cc: Define SKIP_LONG_DOUBLE on
+	hppa*-*-hpux*.
+	* testsuite/20_util/from_chars/8.cc: Likewise.
+	* testsuite/20_util/to_chars/float128_c++23.cc: Xfail run on
+	hppa*-*-hpux*.
+	* testsuite/22_locale/num_put/put/char/lwg4084.cc: Skip on
+	hppa64-*-hpux*.
+	* testsuite/27_io/basic_ofstream/open/char/noreplace.cc: Xfail run
+	on *-*-hpux*.
+	* testsuite/27_io/basic_ofstream/open/wchar_t/noreplace.cc: Likewise.
+	* testsuite/30_threads/semaphore/104928.cc: Add dg-timeout-factor 3
+	for hppa*-*-*.
+	* testsuite/30_threads/this_thread/113327.cc (main): Use std::exit on
+	__hpux__.
+
+2026-12-02  John David Anglin  <danglin@gcc.gnu.org>
+
+	* config/os/hpux/os_defines.h (strtoll, strtoull): Declare in global
+	namespace for C++.
+
+2026-12-01  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	PR libstdc++/129197
+	* include/std/type_traits (std::__unpack_tuple_like): Remove
+	and inline the defition into uses.
+	(std::__unpack_tuple_like_v, std::__noexcept_unpack_tuple_like_v):
+	Replace __unpack_tuple_like<...>::value with
+	__unpack_tuple_like_impl<...>.value.
+	(std::apply_result, std::is_applicable): Inline __unpack_tuple_like
+	definition.
+
+2026-11-30  John David Anglin  <danglin@gcc.gnu.org>
+
+	PR libstdc++/128817
+	* python/libstdcxx/v6/printers.py
+	(StdChronoCalendarPrinter.to_string): Fall back to deriving
+	fractional_width from the Duration template argument if
+	val['fractional_width'] raises gdb.error.
+
+2026-11-30  John David Anglin  <danglin@gcc.gnu.org>
+
+	* testsuite/lib/gdb-test.exp (gdb-test): Handle eof and call
+	remote_close target.
+	(gdb_batch_check): Call remote_close target on pattern match and
+	handle eof.
+
+2026-11-30  Jakub Jelinek  <jakub@redhat.com>
+
+	* include/std/meta (std::meta::is_applicable_type,
+	std::meta::is_nothrow_applicable_type, std::meta::apply_result):
+	Declare.
+	* src/c++23/std.cc.in (std::meta::is_applicable_type,
+	std::meta::is_nothrow_applicable_type, std::meta::apply_result): New
+	exports for C++26.
+
+2026-11-30  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/bits/version.def (apply): Bump to 202506.
+	* include/bits/version.h: Regenerate.
+	* include/std/type_traits (__cpp_lib_apply): Define.
+	(std::__unpack_tuple_like_impl, std::__unpack_tuple_like): Define
+	primary	template.
+	(std::__unpack_tuple_like_v): Move from bits/stl_pair.h and define
+	in terms of __unpack_tuple_like.
+	(std::apply_result, std::apply_result_t, std::is_applicable)
+	(std::is_applicable_v, std::is_nothrow_applicable)
+	(std::is_nothrow_applicable_v): Define.
+	* include/bits/stl_pair.h (std::__noexcept_unpack_tuple_like_v):
+	Move to std/type_traits.
+	(std::__unpack_tuple_like_v): Move to std/type_traits, replace
+	partial specialization with...
+	(std::__unpack_tuple_like_impl): Define partial specializations.
+	* include/bits/ranges_util.h (std::__unpack_tuple_like_v): Replace
+	partial specializations with...
+	(std::__unpack_tuple_like_impl): Define partial specializations.
+	* include/std/tuple (std::apply) [__glibcxx_apply >= 202506L]:
+	Use apply_result_t as return tyep.
+	* testsuite/std/ranges/subrange/tuple_like2.cc: Expand tests for
+	apply.
+	* src/c++23/std.cc.in (std::apply_result, std::apply_result_t)
+	(std::is_applicable, std::is_applicable_v)
+	(std::is_nothrow_applicable, std::is_nothrow_applicable_v): Export.
+	* testsuite/20_util/is_applicable/1.cc: New test.
+
+2026-11-30  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/bits/ranges_util.h (std::__unpack_tuple_like_v)
+	(std::__noexcept_unpack_tuple_like_v): Define partial
+	specializations	for ranges::subrange.
+	* include/bits/stl_pair.h (std::__noexcept_unpack_tuple_like_v):
+	Define.
+	* include/std/tuple (std::__can_make_from_tuple): Replace with
+	__unpack_tuple_like_v<is_constructible.
+	(std::apply): Use __noexcept_unpack_tuple_like_v.
+	(std::make_from_tuple): Likewise and replace __can_make_from_tuple.
+	* testsuite/20_util/tuple/make_from_tuple/tuple_like.cc:
+	Expand test to cover noexcept.
+	* testsuite/std/ranges/subrange/tuple_like2.cc: New test.
+
+2026-11-30  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/bits/stl_pair.h (std::__unpack_tuple_like_v): Moved
+	from <tuple> and renamed to std::__unpack_std_tuple. Additional
+	specialization defined for pair, array and complex.
+	* include/std/tuple (std::__unpack_tuple_like): Moved to
+	bits/stl_pair.h.
+	(std::apply, std::make_from_tuple): Update noexcept specification.
+	* testsuite/20_util/tuple/apply/1.cc: Add test for pair and array.
+	* testsuite/20_util/tuple/apply/2.cc: Likewise.
+	* testsuite/20_util/tuple/make_from_tuple/tuple_like.cc: Test
+	noexcept and constrains.
+	* testsuite/26_numerics/complex/tuple_like.cc: Likewise.
+
+2026-11-29  John David Anglin  <danglin@gcc.gnu.org>
+
+	* config/abi/post/hppa-linux-gnu/baseline_symbols.txt: Update.
+
+2026-11-29  John David Anglin  <danglin@gcc.gnu.org>
+
+	* testsuite/std/format/debug_nonunicode.cc: Use the new
+	dg-require-effective-target iconv macro, and add a requirement
+	for the en_US.ISO8859-1 locale.
+	* testsuite/std/format/fill_nonunicode.cc: Likewise.
+
+2026-11-27  Jakub Jelinek  <jakub@redhat.com>
+
+	P3861R1
+	* include/bits/version.def (structural_types): New FTM.
+	* include/bits/version.h: Regenerate.
+	* include/bits/c++config (_GLIBCXX_STRUCTURAL): Define.
+	* include/std/string_view: Define __glibcxx_want_structural_types
+	before including bits/version.h.
+	(template<typename, typename> class basic_string_view): Add
+	_GLIBCXX_STRUCTURAL.
+	* include/std/span: Define __glibcxx_want_structural_types
+	before including bits/version.h.
+	(template<size_t> class __extent_storage,
+	template<typename, size_t class span): Add _GLIBCXX_STRUCTURAL.
+	* include/std/variant: Define __glibcxx_want_structural_types
+	before including bits/version.h.
+	(template<typename...> class variant): Add _GLIBCXX_STRUCTURAL.
+	* include/std/optional: Define __glibcxx_want_structural_types
+	before including bits/version.h.
+	(template<typename> class optional): Add _GLIBCXX_STRUCTURAL.
+	* include/std/tuple: Define __glibcxx_want_structural_types
+	before including bits/version.h.
+	(template<size_t, typename, typename...> class _Tuple_impl,
+	template<size_t, typename> class _Tuple_impl,
+	template<typename, typename> class tuple): Add _GLIBCXX_STRUCTURAL.
+
+2026-11-26  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/bits/stl_algo.h (for_each_n): Add comment about
+	preprocessor check not using a feature test macro.
+	* include/std/numeric (reduce, transform_reduce, exclusive_scan)
+	(inclusive_scan, transform_exclusive_scan)
+	(transform_inclusive_scan): Likewise.
+
+2026-11-26  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/128459
+	* include/std/bit (std::bit_compress): Use __builtin_bitcompressg
+	if available.
+	(std::bit_expand): Use __builtin_bitexpandg if available.
+
+2026-11-26  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* testsuite/25_algorithms/inplace_merge/constrained.cc: Add
+	-Wno-aggressive-loop-optimizations when __int128 is not available.
+
+2026-11-24  Jakub Jelinek  <jakub@redhat.com>
+
+	* include/std/charconv (std::__detail::__to_chars_8): Use
+	conditionally 0o prefixed literals instead of 0 prefixed ones
+	or rewrite into decimal.
+	* include/bits/fs_fwd.h (std::filesystem::perms): Temporarily ignore
+	-Wdeprecated-octal-literal warning.
+	* include/experimental/bits/fs_fwd.h
+	(std::experimental::filesystem::perms): Likewise.
+	* testsuite/std/time/format/pr120114.cc: Expect extra warning for
+	C++29.
+	* testsuite/20_util/to_chars/constexpr.cc (test_base8): Use
+	conditionally 0o prefixed literals instead of 0 prefixed ones.
+	* testsuite/23_containers/mdspan/layouts/stride_neg.cc: Replace
+	00 with 0.
+
+2026-11-21  Jakub Jelinek  <jakub@redhat.com>
+
+	* include/bits/version.def (clmul): Bump FTM to 202611.
+	* include/bits/version.h: Regenerate.
+	* include/std/numeric: Use #ifdef __glibcxx_clmul rather than
+	#if __glibcxx_clmul > 202610L.
+	* testsuite/26_numerics/clmul/1.cc: Expect __cpp_lib_clmul 202611.
+
+2026-11-21  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* libsupc++/eh_call.cc [__ARM_EABI_UNWINDER__]: Disable deprecated
+	warnings.
+
+2026-11-21  Thomas Schwinge  <tschwinge@baylibre.com>
+	    Jonathan Wakely  <jwakely@redhat.com>
+
+	* config/locale/newlib/ctype_members.cc (use_table): New function.
+	(ctype<wchar_t>::do_narrow): Use use_table.
+
+2026-11-21  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* src/filesystem/ops.cc (fs::create_directory_symlink): Tag 'to',
+	'path' as '[[maybe_unused]]'.
+	(fs::create_symlink): Tag 'to', 'new_symlink' as
+	'[[maybe_unused]]'.
+
+2026-11-19  Jason Merrill  <jason@redhat.com>
+
+	* include/ext/pb_ds/detail/bin_search_tree_/rotate_fn_imps.hpp
+	* include/ext/pb_ds/detail/gp_hash_table_map_/erase_fn_imps.hpp
+	* include/ext/pb_ds/detail/pat_trie_/rotate_fn_imps.hpp: Fix =/== typo.
+
+2026-11-13  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/std/algorithm: Add comment to #endif.
+	* include/std/numeric: Use __cpp_lib_parallel_algorithm feature
+	test macro instead of __cplusplus and _GLIBCXX_HOSTED.
+
+2026-11-13  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/bits/regex.h (basic_regex::assign(I, I, * flag_type)):
+	Tweak comment to use T instead of _T.
+
+2026-11-13  Jonathan Wakely  <jwakely@redhat.com>
+
+	* testsuite/20_util/specialized_algorithms/pstl/uninitialized_copy_move.cc:
+	Replace references to namespace __pstl with std.
+	* testsuite/25_algorithms/pstl/alg_merge/inplace_merge.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/copy_if.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/copy_move.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/is_partitioned.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/partition.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/partition_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/remove.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/rotate.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/rotate_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/unique.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/unique_copy_equal.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/find.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/find_end.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/find_first_of.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/find_if.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/nth_element.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/reverse.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/reverse_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/search_n.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/is_heap.cc: Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/partial_sort_copy.cc:
+	Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/adjacent_difference.cc:
+	Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/reduce.cc: Likewise.
+	* testsuite/util/pstl/test_utils.h: Likewise.
+
+2026-11-13  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/128548
+	* src/c++11/thread.cc (thread::join): Check for self-join.
+	* testsuite/30_threads/thread/members/128548.cc: New test.
+
+2026-11-13  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/std/type_traits (_GLIBCXX_HAS_NESTED_TYPE): Remove
+	macro.
+	* testsuite/20_util/reference_wrapper/typedefs-3.cc: Define
+	test traits without using _GLIBCXX_HAS_NESTED_TYPE.
+
+2026-11-13  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/bits/stl_pair.h (std::get(const tuple<...>&)): Moved
+	from...
+	* include/std/tuple (std::get<_Int>): Move deleted overload for out
+	of bounds index to bits/stl_pair.h. Qualify remaining definitions.
+	* include/std/array (std::get<_Int>): Qualify definitions.
+	* include/std/complex (std::get<_Int>): Qualify definitions.
+
+2026-11-10  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/std/charconv (__to_chars_unsigned_type): Remove.
+	(__to_chars_unsigned_type): New constexpr function.
+	(__unsigned_least_t): Use __to_chars_unsigned_type.
+
+2026-11-10  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/127693
+	* include/bits/atomic_base.h (__atomic_float::store)
+	(__atomic_float::load, __atomic_float::exchange)
+	(__atomic_float::compare_exchange_weak)
+	(__atomic_float::compare_exchange_strong)
+	(__atomic_float::fetch_add, __atomic_float::fetch_sub)
+	(__atomic_float::fetch_min, __atomic_float::fetch_max)
+	(__atomic_ref_base::load, __atomic_ref_base::store)
+	(__atomic_ref_base::exchange)
+	(__atomic_ref_base::compare_exchange_strong)
+	(__atomic_ref_base::compare_exchange_weak)
+	(__atomic_ref<integral-type>::fetch_add)
+	(__atomic_ref<integral-type>::fetch_sub)
+	(__atomic_ref<integral-type>::fetch_and)
+	(__atomic_ref<integral-type>::fetch_or)
+	(__atomic_ref<integral-type>::fetch_xor)
+	(__atomic_ref<integral-type>::fetch_min)
+	(__atomic_ref<integral-type>::fetch_max)
+	(__atomic_ref<floating-point-type>::fetch_add)
+	(__atomic_ref<floating-point-type>::fetch_sub)
+	(__atomic_ref<floating-point-type>::fetch_min)
+	(__atomic_ref<floating-point-type>::fetch_max): Add macro for
+	always_inline attribute.
+	* include/std/atomic (atomic<bool>::store)
+	(atomic<bool>::load, atomic<bool>::exchange)
+	(atomic<bool>::compare_exchange_weak)
+	(atomic<bool>::compare_exchange_strong, atomic<bool>::wait)
+	(atomic::store, atomic::load, atomic::exchange)
+	(atomic::compare_exchange_weak, atomic::compare_exchange_strong)
+	(atomic::wait, atomic<T*>::store, atomic<T*>::load)
+	(atomic<T*>::exchange, atomic<T*>::compare_exchange_weak)
+	(atomic<T*>::compare_exchange_strong, atomic<T*>::wait)
+	(atomic<T*>::fetch_add, atomic<T*>::fetch_sub)
+	(atomic<T*>::fetch_min, atomic<T*>::fetch_max): Likewise.
+	* testsuite/29_atomics/atomic/127693.cc: New test.
+	* testsuite/29_atomics/atomic_ref/127693.cc: New test.
+
+2026-11-10  Pietro Monteiro  <pietro@sociotechnical.xyz>
+
+	PR bootstrap/103459
+	* configure: Regenerate.
+	* configure.ac: Use AC_CANONICAL_TARGET instead of
+	AC_CANONICAL_SYSTEM.
+
+2026-11-09  Jonathan Wakely  <jwakely@redhat.com>
+
+	* libsupc++/exception_ptr.h (exception_ptr): Declare as type
+	alias not via using-declaration.
+	* testsuite/18_support/exception_ptr/meta.cc: New test.
+
+2026-11-09  Jakub Jelinek  <jakub@redhat.com>
+
+	* include/bits/version.def (clmul): New FTM.
+	* include/std/numeric (__glibcxx_want_clmul): Define before including
+	bits/version.h.
+	(std::wide_result): New class template.
+	(std::widening_clmul, std::clmul): New function templates.
+	* src/c++23/std.cc.in (std::wide_result, std::widening_clmul,
+	std::clmul): Export for C++29.
+	* testsuite/26_numerics/clmul/1.cc: New test.
+	* include/bits/version.h: Regenerate.
+
+2026-11-06  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/128413
+	* include/bits/stl_iterator.h (iter_move): Change return type to
+	decltype(auto) in overloads for common_iterator and
+	counted_iterator, as per LWG 3953.
+	* testsuite/24_iterators/common_iterator/lwg3953.cc: New test.
+	* testsuite/24_iterators/counted_iterator/lwg3953.cc: New test.
+
+2026-11-05  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* src/c++20/tzdata.zi: Import new file from 2026f release.
+
+2026-11-05  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/118099
+	* config/abi/pre/gnu.ver: Tighten old patterns for basic_filebuf
+	and export new symbols.
+	* include/bits/fstream.tcc (basic_filebuf::overflow): Do not
+	bump the next pointer for the overflow character. Pass const
+	pointers to _M_convert_to_external.
+	(_M_convert_to_external(_CharT*, streamsize)): Replace with ...
+	(_M_convert_to_external(const _CharT*, streamsize)): Define new
+	overload.
+	* include/std/fstream (_M_convert_to_external): Declare new
+	overload. Define old overload always_inline and suppress it
+	for _GLIBCXX_INLINE_VERSION.
+
+2026-11-05  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/118099
+	* include/bits/fstream.tcc
+	(basic_filebuf::_M_convert_to_external): Use __ibuf + __ilen
+	instead of this->pptr().
+	* testsuite/27_io/basic_filebuf/overflow/char/118099-unbuffered.cc:
+	New test.
+	* testsuite/27_io/basic_filebuf/overflow/wchar_t/118099-unbuffered.cc:
+	New test.
+
+2026-11-05  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/118099
+	* include/bits/fstream.tcc (basic_filebuf::overflow): Rewind the
+	put position if outputting the put area fails.
+	* testsuite/27_io/basic_filebuf/overflow/char/118099-codecvt.cc:
+	New test.
+	* testsuite/27_io/basic_filebuf/overflow/char/118099.cc: New
+	test.
+	* testsuite/27_io/basic_filebuf/overflow/wchar_t/118099-codecvt.cc:
+	New test.
+	* testsuite/27_io/basic_filebuf/overflow/wchar_t/118099.cc:
+	New test.
+
+2026-11-04  Nathan Myers  <ncm@cantrip.org>
+
+	PR libstdc++/112925
+	* include/bits/basic_string.h (basic_string range ctor):
+	Special-case ranges of streambuf iterators.
+	* include/bits/basic_string.tcc (_M_construct): Special-case
+	streambuf iterators. These always consume the whole stream.
+	* testsuite/21_strings/basic_string/cons/char/from_sbufiter.cc:
+	New test, construction from two istreambuf_iterators.
+	* testsuite/21_strings/basic_string/cons/from_range2.cc:
+	New tests, construction from ranges.
+
+2026-11-04  Pietro Monteiro  <pietro@sociotechnical.xyz>
+
+	PR bootstrap/103459
+	* configure.ac: Replace AC_CONFIG_HEADER with AC_CONFIG_HEADERS.
+
+2026-10-29  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/128264
+	* src/c++17/memory_resource.cc (_Pool::replenish): Rethrow
+	exception.
+	(_Pool::vector::insert): Use named variables for new capacity.
+	For initial allocation only set capacity if allocation succeeds.
+	* testsuite/20_util/unsynchronized_pool_resource/128264.cc: New
+	test.
+
+2026-10-29  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/bits/stl_bvector.h (_M_check_and_initialize): New
+	function.
+	(vector(size_type, const bool&, const allocator_type&))
+	(vector(from_range_t, R&&, const Alloc&))
+	(_M_initialize_dispatch, _M_initialize_range): Use new function
+	instead of _M_initialize.
+	(_M_initialize): Add debug assertion.
+	* testsuite/23_containers/vector/bool/prX.cc: New test.
+
+2026-10-29  Jonathan Wakely  <jwakely@redhat.com>
+
+	* src/c++20/tzdb.cc (tzdb::locate_zone): Adjust exception text
+	to say "time zone".
+	* testsuite/std/time/tzdb/links.cc: Adjust expected exception
+	text.
+
+2026-10-29  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/parallel/search.h (__search_template): Increase array
+	size.
+
+2026-10-28  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/std/inplace_vector (inplace_vector::_S_check_size)
+	(inplace_vector::_S_check_distance)
+	(inplace_vector::_S_distance_if_fits): Rename __used parameter
+	to __size.
+
+2026-10-28  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/bits/stl_iterator_base_types.h (__any_sizeable_iterator):
+	Define.
+	* include/std/inplace_vector (inplace_vector::_S_reserve):
+	Replace with...
+	(inplace_vector::_S_check_size, inplace_vector::_S_check_distance):
+	Define.
+	(inplace_vector::_S_distance): Replace with..
+	(inplace_vector::_S_distance_if_fits): Rework _S_distance with
+	integrated bounds checking, and overloaded for rangs.
+	(inplace_vector::reserve, inplace_vector::resize): Replace
+	_S_reserve with _S_check_size.
+	(inplace_vector::inplace_vector, inplace_vector::assign): Replace
+	runtime check with if constexpr and use _S_distance_if_fits.
+	(inplace_vector::insert): Likewise, and skip rotate for insertion
+	at the end.
+	(inplace_vector::append_range): Use _S_distance_if_fits to compute
+	size.
+	* testsuite/23_containers/inplace_vector/modifiers/capacity_check.cc:
+	New test.
+
+2026-10-27  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/127815
+	* src/c++20/tzdb.cc (time_zone::_M_get_sys_info): Clamp
+	parameter to start of first info. Use unsigned type for argument
+	to vector::reserve.
+	* testsuite/std/time/time_zone/127815.cc: New test.
+
+2026-10-27  Jonathan Wakely  <jwakely@redhat.com>
+	    Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/bits/chrono.h (floor, ceil, round): Change
+	preprocessor condition to __glibcxx_freestanding_chrono.
+	[!_GLIBCXX_HOSTED] (system_clock, steady_clock): Define.
+	[!_GLIBCXX_HOSTED] (__sys_t): Remove.
+	[!_GLIBCXX_HOSTED] (sys_time, sys_seconds, sys_days): Remove
+	freestanding definitions.
+	* include/bits/version.def (freestanding_chrono): Define
+	non-standard macro.
+	* include/bits/version.h: Regenerate.
+	* include/std/chrono [!_GLIBCXX_HOSTED] (utc_clock, tai_clock)
+	(gps_clock, zoned_time, hash<zoned_time<>>): Define.
+	(clock_time_conversion, clock_cast) [!_GLIBCXX_HOSTED]: Define
+	the same as for hosted.
+	* testsuite/20_util/system_clock/1.cc [!__STDC_HOSTED__]: Do not
+	test now, to_time_t and from_time_t for freestanding.
+	* testsuite/20_util/system_clock/99832.cc: Require hosted
+	effective target.
+	* testsuite/20_util/time_point/comparison_operators/three_way.cc
+	[!__cpp_lib_hosted]: Do not use system_clock::now() for
+	freestanding.
+	* testsuite/std/time/clock/file/members.cc: Require hosted
+	effective target.
+	* testsuite/std/time/clock/file/overview.cc [!__STDC_HOSTED__]:
+	Do not test now() for freestanding.
+	* testsuite/std/time/clock/gps/1.cc: Likewise.
+	* testsuite/std/time/clock/tai/1.cc: Likewise.
+	* testsuite/std/time/format/data_not_present_neg.cc: Require
+	hosted effective target.
+	* testsuite/std/time/format/pr120114.cc: Likewise.
+	* testsuite/std/time/format/pr120481.cc: Likewise.
+	* testsuite/std/time/format/precision.cc: Likewise.
+	* testsuite/std/time/format/whitespace.cc: Likewise.
+	* testsuite/std/time/syn_c++20.cc [!__STDC_HOSTED__]: Do not
+	test some components for freestanding.
+	* testsuite/std/time/time_zone/requirements.cc: Require hosted
+	effective target.
+	* testsuite/std/time/traits/is_clock.cc [!__STDC_HOSTED__]: Do
+	not test standard clocks for freestanding.
+	* testsuite/std/time/zoned_time/req_neg.cc: Likewise.
+	* testsuite/util/slow_clock.h [!_GLIBCXX_HOSTED]: Do not define
+	slow_clock::now() function for freestanding.
+	* testsuite/std/time/zoned_time/custom_freestanding.cc: New
+	test.
+
+2026-10-26  Pietro Monteiro  <pietro@sociotechnical.xyz>
+
+	* acinclude.m4 (GLIBCXX_CHECK_LINKER_FEATURES): Update AC_PROG_LD to LT_PATH_LD.
+	* configure: Regenerate.
+
+2026-10-24  Iain Sandoe  <iain@sandoe.co.uk>
+
+	* include/bits/simd_details.h: Use __GCC_IEC_559_COMPLEX to
+	determine IEC60559 complex support.
+
+2026-10-22  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	PR middle-end/108300
+	* src/c++23/print.cc: Define `WIN32_LEAN_AND_MEAN` before
+	<windows.h>.
+
+2026-10-20  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/127476
+	* include/std/memory [!_GLIBCXX_HOSTED]: Do not include
+	bits/indirect.h.
+
+2026-10-18  Iain Sandoe  <iain@sandoe.co.uk>
+
+	* testsuite/lib/libstdc++.exp: Remove STATIC_LIBCXXFLAGS, it is
+	no longer needed.
+
+2026-10-16  Pietro Monteiro  <pietro@sociotechnical.xyz>
+
+	* Makefile.in: Regenerate.
+	* acinclude.m4: Include ../config/mmap.m4.
+	* doc/Makefile.in: Regenerate.
+	* include/Makefile.in: Regenerate.
+	* libsupc++/Makefile.in: Regenerate.
+	* po/Makefile.in: Regenerate.
+	* python/Makefile.in: Regenerate.
+	* src/Makefile.in: Regenerate.
+	* src/c++11/Makefile.in: Regenerate.
+	* src/c++17/Makefile.in: Regenerate.
+	* src/c++20/Makefile.in: Regenerate.
+	* src/c++23/Makefile.in: Regenerate.
+	* src/c++26/Makefile.in: Regenerate.
+	* src/c++98/Makefile.in: Regenerate.
+	* src/experimental/Makefile.in: Regenerate.
+	* src/filesystem/Makefile.in: Regenerate.
+	* src/libbacktrace/Makefile.in: Regenerate.
+	* testsuite/Makefile.in: Regenerate.
+
+2026-10-16  Jesse Connell  <jesseconnell@gmail.com>
+	    Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/127918
+	* include/bits/ranges_util.h (__mismatch_fn::operator()): Use
+	borrowed_iterator_t in return type.
+	* testsuite/25_algorithms/mismatch/constrained.cc: Check that
+	dangling results are correctly avoided.
+
+2026-10-16  Pietro Monteiro  <pietro@sociotechnical.xyz>
+
+	PR bootstrap/103459
+	* configure: Regenerate.
+
+2026-10-16  Jonathan Wakely  <jwakely@redhat.com>
+
+	* doc/xml/manual/policy_data_structures.xml: Fix definition of
+	range-type iterator.
+	* doc/html/manual/policy_data_structures_design.html:
+	Regenerate.
+
+2026-10-14  Nathan Myers  <ncm@cantrip.org>
+
+	* testsuite/21_strings/basic_string/127228.cc:
+	Skip on pre-C++11 ABI.
+
+2026-10-14  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/bits/random.h (_Select_uint_least_t<>): Fix typo in
+	comment.
+	* include/bits/uniform_int_dist.h (_Select_uint_least_t): Remove
+	comment with incomplete sentence.
+
+2026-10-14  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/bits/alloc_traits.h: Remove trailing whitespace.
+	* include/bits/atomic_base.h: Likewise.
+	* include/bits/ranges_util.h: Likewise.
+	* include/bits/stdexcept_except.h: Likewise.
+	* include/bits/stdexcept_throwdef.h: Likewise.
+	* include/bits/unicode.h: Likewise.
+	* include/std/bit: Likewise.
+	* include/std/chrono: Likewise.
+	* include/std/format: Likewise.
+	* include/std/mdspan: Likewise.
+	* include/std/string_view: Likewise.
+	* src/c++20/format-inst.cc: Likewise.
+
+2026-10-14  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/bits/chrono.h: Use specific feature test macros
+	instead of checking __cplusplus.
+
+2026-10-14  Hugo Beauzée-Luyssen  <hugo.beauzee@datadoghq.com>
+	    Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/bits/chrono_io.h: Check __glibcxx_chrono for C++20
+	tzdb features instead of the ABI macros.
+	* include/bits/version.def (chrono): Use extra_cond instead of
+	cxx11abi to also define 201907 for old-ABI-only builds.
+	* include/bits/version.h: Regenerate.
+	* include/std/chrono: Check __cpp_lib_chrono instead of the
+	ABI macros.
+	* testsuite/lib/libstdc++.exp (check_effective_target_tzdb):
+	Replace cxx11_abi check with hosted check and check
+	__cpp_lib_chrono in preprocessor condition.
+	* testsuite/libstdc++-prettyprinters/chrono.cc: Use
+	__cpp_lib_chrono for preprocessor condition and use tzdb for
+	effective target.  Remove dg-additional-options.
+	* testsuite/std/time/format/data_not_present_neg.cc: Use
+	__cpp_lib_chrono for preprocessor conditions and use tzdb for
+	effective target.
+	* testsuite/std/time/format/empty_spec.cc: Use __cpp_lib_chrono
+	for preprocessor conditions.
+	* testsuite/std/time/format/nonlocking.cc: Likewise.
+	* testsuite/std/time/format/pr117214.cc: Likewise.
+	* testsuite/std/time/format/pr119517.cc: Likewise.
+	* testsuite/std/time/format/whitespace.cc: Likewise.
+	* testsuite/std/time/hash.cc: Likewise.
+	* testsuite/std/time/syn_c++20.cc: Fix typo in macro name and
+	expect new value for !_GLIBCXX_USE_DUAL_ABI.
+	* testsuite/std/time/tzdb/1.cc: Require tzdb effective target
+	instead of cxx11_abi.
+	* testsuite/std/time/tzdb_list/requirements.cc: Likewise.
+	* testsuite/std/time/zoned_time/deduction.cc: Likewise.
+	* testsuite/std/time/zoned_time/io.cc: Likewise.
+	* testsuite/std/time/zoned_time/req_neg.cc: Likewise.
+	* testsuite/std/time/zoned_time/requirements.cc: Likewise.
+	* testsuite/std/time/zoned_traits.cc: Likewise.
+
+2026-10-14  Jakub Jelinek  <jakub@redhat.com>
+
+	P3104R6
+	* include/bits/version.def: Implement C++29 P3104R6 - Bit permutations.
+	(bitops): Change value from 202606 to 202607.
+	* include/bits/version.h: Regenerate.
+	* include/std/bit (std::bit_repeat, std::bit_reverse,
+	std::bit_compress, std::bit_expand): New function templates for C++29.
+	* src/c++23/std.cc.in (std::bit_repeat, std::bit_reverse,
+	std::bit_compress, std::bit_expand): New exports for C++29.
+	* testsuite/26_numerics/bit/bit.permute/bit_reverse.cc: New test.
+	* testsuite/26_numerics/bit/bit.permute/bit_repeat.cc: New test.
+	* testsuite/26_numerics/bit/bit.permute/bit_compress.cc: New test.
+	* testsuite/26_numerics/bit/bit.permute/bit_expand.cc: New test.
+
+2026-10-13  Nathan Myers  <ncm@cantrip.org>
+
+	PR libstdc++/127228
+	* include/bits/basic_string.tcc (_M_create): Restore old version.
+	* testsuite/21_strings/basic_string/127228.cc: New test.
+
+2026-10-13  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/127757
+	* src/c++20/atomic.cc (__waitable_state::_M_enter_wait): Add
+	comment.
+	(__waitable_state::_M_waiting): Add seq_cst fence and comments.
+	* testsuite/29_atomics/atomic/wait_notify/127757.cc: New test.
+
+2026-10-09  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/std/simd: Include <bits/ranges_access.h>.
+	Use angled instead of quoted includes.
+	* testsuite/std/simd/traits_common.cc: Add test for
+	calling non-member begin, end, size, ....
+
+2026-10-08  John David Anglin  <danglin@gcc.gnu.org>
+
+	* testsuite/26_numerics/headers/cmath/equivalent_functions.cc:
+	Skip on hppa*-*-hpux*.
+	* testsuite/26_numerics/headers/cmath/functions_std_c++17.cc:
+	Likewise.
+
+2026-10-08  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/bits/stl_iterator.h (move_iterator::move_iterator())
+	[__glibcxx_concepts]: Constrain with default_initializable.
+	* testsuite/24_iterators/move_iterator/default_init.cc: New test.
+
+2026-10-08  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/std/ranges (ranges::to): Replace emplace(__c.end(), *__it)
+	with emplace_hint(__c.end(), *__it)
+	* testsuite/std/ranges/conv/1.cc: Update tests accordingly.
+
+2026-10-07  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/std/chrono (chrono::__detail::__get_leap_second_info):
+	Update expiry date for leap seconds list.
+	* src/c++20/tzdb.cc (chrono::<unnamed>::fixed_expiry): Likewise.
+	* src/c++20/tzdata.zi: Import new file from 2026e release.
+
+2026-10-07  François Dumont  <frs.dumont@gmail.com>
+
+	* include/debug/safe_base.h:
+	Add #pragma GCC diagnostic to suppress C++11 extensions warnings.
+	(_Safe_iterator_base::_M_sequence): Add default member-initializer.
+	(_Safe_iterator_base::_M_version): Likewise.
+	(_Safe_iterator_base::_M_prior): Likewise.
+	(_Safe_iterator_base::_M_next): Likewise.
+	(_Safe_iterator_base()): Default implementation.
+	(_Safe_iterator_base(const _Safe_sequence_base*, bool)): Forward to default
+	constructor.
+	(_Safe_iterator_base(const _Safe_iterator_base&, bool)): Likewise.
+	(_Safe_sequence_base::_M_iterators): Add default member-initializer.
+	(_Safe_sequence_base::_M_const_iterators): Likewise.
+	(_Safe_sequence_base::_M_version): Likewise.
+	(_Safe_sequence_base()): Default implementation.
+	(_Safe_sequence_base(const _Safe_sequence_base&)): Forward to default
+	constructor.
+
+2026-10-07  Jason Merrill  <jason@redhat.com>
+
+	* include/bits/indirect.h (pmr::indirect): Add std:: qualification.
+	(pmr::polymorphic): Likewise.
+
+2026-10-06  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/bits/chrono_io.h (_Parser::_M_is_leap_second): Rename
+	to _M_60th_second.
+
+2026-10-06  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/126543
+	* include/bits/chrono_io.h (from_stream(..., utc_time&, ...)):
+	Use chrono::get_leap_second_info to check for valid leap
+	seconds.
+	(_Parser::operator()) <R>: Do not accept "60" for minutes.
+	<S>: Accept "60" for seconds.
+	* testsuite/std/time/parse/114279.cc: Use a real leap second as
+	the test input. Check parsing whole seconds as well as
+	fractional seconds.
+	* testsuite/std/time/parse/126543.cc: New test.
+
+2026-10-05  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/115955
+	* src/c++20/atomic.cc (__waitable_state::_S_state_for): Use a
+	real hash function to map addresses to waitable states.
+
+2026-10-05  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/bits/stdexcept_throwfwd.h (__throw_out_of_range_fmt):
+	Do not use __format__ attribute for C++98.
+
+2026-10-05  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/std/bitset (operator>>): Define __array_len to ensure
+	that the array size is never zero. Add uninitialized attribute
+	to __buf.
+
+2026-10-05  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/std/mdspan (layout_stride::mapping::_M_check_unique):
+	Change the algorithm to correctly recognize examples from LWG4606
+	as unique.
+	(layout_stride::mapping(const extents_type&, span<....>)):
+	Assert on _M_check_unique only for non-zero ranks.
+	* testsuite/23_containers/mdspan/layouts/stride_neg.cc:
+	Expand tests cases and moved some examples to...
+	* testsuite/23_containers/mdspan/layouts/stride_debug_neg.cc:
+	Separate test for issues detected only in debug mode.
+
+2026-10-02  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/127675
+	* include/ext/pb_ds/detail/debug_map_base.hpp (split, join): Use
+	std::list::splice to move elements without reallocating.
+	* include/ext/pb_ds/detail/ov_tree_map_/constructors_destructor_fn_imps.hpp
+	(copy_from_ordered_range(It, It, It, It)): Do not allocate new
+	storage for an empty container.
+	* include/ext/pb_ds/detail/ov_tree_map_/erase_fn_imps.hpp
+	(erase_if): Do not modify this->debug_base::m_keys until all
+	allocations and other potentially-throwing operations have
+	completed successfully.
+	(erase_imp): Do not allocate new storage for an empty container.
+	* testsuite/ext/pb_ds/regression/127675.cc: New test.
+	* testsuite/util/testsuite_rng.h (get_time_determined_seed): Use
+	getenv("GLIBCXX_SEED_TEST_RNG") to allow the seed to be fixed.
+
+2026-10-02  Jonathan Wakely  <jwakely@redhat.com>
+
+	* config/os/mingw32-w64/error_constants.h: Use EPERM without
+	checking if it's defined.
+	* config/os/mingw32/error_constants.h: Likewise.
+	* src/c++11/system_error.cc: Likewise.
+	* src/c++17/fs_dir.cc (fs::recursive_directory_iterator::__erase):
+	Likewise.
+	* testsuite/19_diagnostics/headers/system_error/errc_std_c++0x.cc:
+	Use errc::operation_not_permitted without checking if EPERM is
+	defined.
+
+2026-10-02  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/124370
+	* include/std/bitset (operator>>): Use array inside _Buffer
+	instead of __builtin_alloca.
+	* testsuite/20_util/bitset/io/input.cc: Suppress pedwarn about
+	C++14 binary literal.
+	* testsuite/20_util/bitset/io/wchar_t.cc: New test.
+
+2026-10-02  Anlai Lu  <agicy@qq.com>
+	    Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/bits/streambuf_iterator.h (__format::_Iter_sink)
+	[__glibcxx_format]: Declare with specialization for
+	ostreambuf_iterator.
+	(std::ostreambuf_iterator) [__glibcxx_format]: Befriend
+	__format::_Iter_sink for ostreambuf_iterator.
+	* include/std/format (_Iter_sink<_CharT, ostreambuf_iterator<...>>):
+	Define new partial specialization.
+
+2026-10-02  Anlai Lu  <agicy@qq.com>
+	    Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/std/format (__format::_Streambuf_sink): New class
+	template.
+	* include/std/streambuf: Include bits/version.h.
+	(__format::_Streambuf_sink) [__glibcxx_format]: Declare.
+	(std::basic_streambuf) [__glibcxx_format]: Befriend
+	__format::_Streambuf_sink.
+
+2026-10-02  Anlai Lu  <agicy@qq.com>
+	    Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* testsuite/27_io/basic_ostream/print/buffered.cc: New test.
+	* testsuite/std/format/functions/format_to_ostreambuf.cc:
+	New test.
+
+2026-10-02  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/125785
+	* include/std/ranges (enable_borrowed_range<as_input_view<T>>):
+	Define partial specialization.
+	* testsuite/std/ranges/adaptors/as_input/1.cc: Test
+	specialization for as_input_view.
+	* testsuite/std/ranges/adaptors/as_const/1.cc: Test
+	specialization for as_const_view.
+	* testsuite/std/ranges/adaptors/as_rvalue/1.cc: Test
+	specialization for as_rvalue_view.
+
+2026-10-02  Odysseas Georgoudis  <odygrd@hotmail.com>
+
+	PR libstdc++/124051
+	* include/bits/forward_list.tcc (forward_list::sort): Restore the
+	list before propagating an exception from the comparison
+	* testsuite/23_containers/forward_list/operations/124051.cc: New test.
+
+2026-10-02  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/127666
+	* src/c++17/floating_from_chars.cc (pattern): Avoid reading past
+	the end of the input. Remove unused variable.
+	* testsuite/20_util/from_chars/127666.cc: New test.
+
+2026-10-01  Hugo Beauzée-Luyssen  <hugo.beauzee@datadoghq.com>
+
+	* config/os/aix/t-aix: Skip the 32/64 fat-archive repackage
+	when MULTIDIRS is empty.
+
+2026-10-01  Jonathan Wakely  <jwakely@redhat.com>
+
+	* testsuite/ext/pb_ds/regression/hash_map_rand.cc: Remove c++17
+	target selector.
+	* testsuite/ext/pb_ds/regression/hash_set_rand.cc: Likewise.
+	* testsuite/ext/pb_ds/regression/list_update_map_rand.cc:
+	Likewise.
+	* testsuite/ext/pb_ds/regression/list_update_set_rand.cc:
+	Likewise.
+	* testsuite/ext/pb_ds/regression/priority_queue_rand.cc:
+	Likewise.
+	* testsuite/ext/pb_ds/regression/tree_map_rand.cc: Likewise.
+	* testsuite/ext/pb_ds/regression/tree_set_rand.cc: Likewise.
+	* testsuite/ext/pb_ds/regression/trie_map_rand.cc: Likewise.
+	* testsuite/ext/pb_ds/regression/trie_set_rand.cc: Likewise.
+
+2026-10-01  Jonathan Wakely  <jwakely@redhat.com>
+
+	* doc/xml/api.xml: Fix typos.
+	* doc/xml/authors.xml: Likewise.
+	* doc/xml/faq.xml: Likewise.
+	* doc/xml/manual/abi.xml: Likewise.
+	* doc/xml/manual/allocator.xml: Likewise.
+	* doc/xml/manual/appendix_contributing.xml: Likewise.
+	* doc/xml/manual/auto_ptr.xml: Likewise.
+	* doc/xml/manual/bitmap_allocator.xml: Likewise.
+	* doc/xml/manual/build_hacking.xml: Likewise.
+	* doc/xml/manual/codecvt.xml: Likewise.
+	* doc/xml/manual/concurrency_extensions.xml: Likewise.
+	* doc/xml/manual/containers.xml: Likewise.
+	* doc/xml/manual/ctype.xml: Likewise.
+	* doc/xml/manual/debug.xml: Likewise.
+	* doc/xml/manual/debug_mode.xml: Likewise.
+	* doc/xml/manual/documentation_hacking.xml: Likewise.
+	* doc/xml/manual/evolution.xml: Likewise.
+	* doc/xml/manual/extensions.xml: Likewise.
+	* doc/xml/manual/internals.xml: Likewise.
+	* doc/xml/manual/intro.xml: Likewise.
+	* doc/xml/manual/io.xml: Likewise.
+	* doc/xml/manual/iterators.xml: Likewise.
+	* doc/xml/manual/locale.xml: Likewise.
+	* doc/xml/manual/messages.xml: Likewise.
+	* doc/xml/manual/mt_allocator.xml: Likewise.
+	* doc/xml/manual/parallel_mode.xml: Likewise.
+	* doc/xml/manual/prerequisites.xml: Likewise.
+	* doc/xml/manual/spine.xml: Likewise.
+	* doc/xml/manual/status_cxx1998.xml: Likewise.
+	* doc/xml/manual/status_cxx2011.xml: Likewise.
+	* doc/xml/manual/status_cxx2017.xml: Likewise.
+	* doc/xml/manual/status_cxx2020.xml: Likewise.
+	* doc/xml/manual/strings.xml: Likewise.
+	* doc/xml/manual/support.xml: Likewise.
+	* doc/xml/manual/test.xml: Likewise.
+	* doc/xml/manual/time.xml: Likewise.
+	* doc/xml/manual/using.xml: Likewise.
+	* doc/xml/manual/using_exceptions.xml: Likewise.
+	* doc/html/*: Regenerate.
+
+2026-10-01  Jonathan Wakely  <jwakely@redhat.com>
+
+	* doc/xml/manual/policy_data_structures.xml: Fix typos and
+	grammar.
+	* doc/xml/manual/test_policy_data_structures.xml: Likewise.
+	* include/ext/pb_ds/tree_policy.hpp: Fix comment typo.
+	* include/ext/pb_ds/trie_policy.hpp: Likewise.
+	* doc/html/*: Regenerate.
+
+2026-10-01  Jonathan Wakely  <jwakely@redhat.com>
+
+	* testsuite/lib/libstdc++.exp (v3-build_support): Remove incdir
+	option to v3_target_compile commands for testsuite support
+	objects.
+	* testsuite/util/io/prog_bar.cc: Use "" form for header include.
+	* testsuite/util/io/verified_cmd_line_input.cc: Likewise.
+	* testsuite/util/performance/time/elapsed_timer.cc: Likewise.
+
+2026-09-30  Gokbey Gazi Keskin  <gokbeykeskin@gmail.com>
+
+	PR libstdc++/127555
+	* src/c++17/fs_dir.cc (recursive_directory_iterator::__erase):
+	Retry as a directory when unlink fails with ENOTEMPTY or EEXIST
+	and unlinkat is not available.
+
+2026-09-30  Jonathan Wakely  <jwakely@redhat.com>
+
+	* testsuite/performance/27_io/ifstream_extract_chars.cc: Use
+	stack array instead of dynamic allocation.
+
+2026-09-30  Jonathan Wakely  <jwakely@redhat.com>
+
+	* doc/xml/manual/policy_data_structures.xml: Fix header name in
+	pb_ds examples.
+	* doc/xml/manual/using.xml: Fix names for pb_ds headers.
+	* doc/html/*: Regenerate.
+
+2026-09-30  Jonathan Wakely  <jwakely@redhat.com>
+
+	* testsuite/util/testsuite_performance.h (resource_counter): Do
+	not use memset to clear non-trivial objects.
+
+2026-09-30  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/bits/ranges_base.h (ranges::__detail::__to_signed_like):
+	Moved from std/ranges.
+	* include/bits/ranges_util.h (std::_Repeat_iterator)
+	[__glibcxx_ranges]: Extracted from repeat_view::_Iterator.
+	Apply remove_cv_t on value_type (as it is now const). Updated
+	_S_difference_type to use __to_signed_like direclty.
+	(std::__make_repeat_iterator): Define.
+	* include/std/ranges (ranges::__detail::__to_signed_like):
+	Move to bits/ranges_base.h
+	(repeat_view::__index_type): Define.
+	(repeat_view::_Iterator): Extracted to standalone _Repeat_iterator,
+	and replaced with alias to it.
+	(repeat_view::begin, repeat_view::end): Implement using
+	std::__make_repeat_iterator.
+
+2026-09-30  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/std/ranges (repeat_view::_Iterator::_Iterator):
+	Remove assert, as constructor is used only iternally.
+	(repeat_view::_Iterator::operator--)
+	(repeat_view::_Iterator::operator+=)
+	(repeat_view::_Iterator::operator-=): Unconditionally assert
+	on _M_current having non-negative value.
+
+2026-09-30  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/std/ranges (std::repeat_view, repeat_view::_Iterator):
+	Update constrains.
+	(repeat_view::_Iterator::_S_difference_type): Define.
+	(repeat_view::_Iterator::difference_type): Define in terms of
+	_S_difference_type.
+	* testsuite/std/ranges/repeat/1.cc: New test case.
+
+2026-09-29  Jonathan Wakely  <jwakely@redhat.com>
+
+	* doc/Makefile.am: Fix name in .PHONY target.
+	* doc/Makefile.in: Regenerate.
+
+2026-09-29  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/127656
+	* include/ext/pb_ds/detail/binary_heap_/erase_fn_imps.hpp
+	(erase_if): Update m_a_entries after reallocation.
+	* testsuite/ext/pb_ds/regression/priority_queues_erase_if.cc:
+	New test.
+
+2026-09-28  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/108822
+	* include/bits/stl_pair.h (__glibcxx_no_dangling_refs): Enable
+	for normal mode, not only Debug Mode.
+	* include/std/tuple (__glibcxx_no_dangling_refs): Likewise.
+
+2026-09-27  Gerald Pfeifer  <gerald@pfeifer.com>
+
+	* doc/xml/manual/debug_mode.xml: Switch Safe STL link to https.
+	* doc/html/manual/debug_mode_design.html: Regenerate.
+
 2026-09-23  Jonathan Wakely  <jwakely@redhat.com>
 
 	* libsupc++/new_opa.cc

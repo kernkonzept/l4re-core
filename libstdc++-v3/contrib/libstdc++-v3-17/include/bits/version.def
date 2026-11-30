@@ -91,7 +91,7 @@ ftms = {
 ftms = {
   // 202106 P0401R6 Providing size feedback in the Allocator interface
   // 202302 P2652R2 Disallow user specialization of allocator_traits
-  //        LWG3887 Version macro for allocate_at_least 
+  //        LWG3887 Version macro for allocate_at_least
   name = allocate_at_least;
   values = {
     v = 202302;
@@ -371,6 +371,13 @@ ftms = {
 
 ftms = {
   name = apply;
+  // 202506 P1317R2 Remove return type deduction in std::apply
+  // 202603 P3795R2 Miscellaneous Reflection Cleanup
+  //        LWG4567 Feature test macro value for apply_result, is_applicable
+  values = {
+    v = 202506;
+    cxxmin = 26;
+  };
   values = {
     v = 201603;
     cxxmin = 17;
@@ -616,23 +623,23 @@ ftms = {
     v = 202306;
     cxxmin = 26;
     hosted = yes;
-    cxx11abi = yes;
+    extra_cond = "_GLIBCXX_USE_CXX11_ABI || !_GLIBCXX_USE_DUAL_ABI";
   };
   values = {
     v = 201907;
     cxxmin = 20;
     hosted = yes;
-    cxx11abi = yes; // std::chrono::tzdb requires cxx11 std::string
+    extra_cond = "_GLIBCXX_USE_CXX11_ABI || !_GLIBCXX_USE_DUAL_ABI";
   };
   values = {
     v = 201611;
     cxxmin = 17;
-    hosted = yes;
+    hosted = yes; // system_clock::now() and steady_clock::now() are hosted
   };
 };
 
 ftms = {
-  // Unofficial macro for chrono features supported for old string ABI.
+  // Unofficial macro for <chrono> subset supported for old string ABI.
   name = chrono_cxx20;
   values = {
     v = 202306;
@@ -642,6 +649,27 @@ ftms = {
   values = {
     v = 201800;
     cxxmin = 20;
+    no_stdname = yes;
+  };
+};
+
+ftms = {
+  // Unofficial macro for <chrono> subset supported for freestanding.
+  // This excludes Clock::now() functions and everything that depends on tzdb.
+  name = freestanding_chrono;
+  values = {
+    v = 202306;
+    cxxmin = 26;
+    no_stdname = yes;
+  };
+  values = {
+    v = 201907;
+    cxxmin = 20;
+    no_stdname = yes;
+  };
+  values = {
+    v = 201611;
+    cxxmin = 17;
     no_stdname = yes;
   };
 };
@@ -890,10 +918,13 @@ ftms = {
 
 ftms = {
   name = bitops;
+  // 202606 P3793R2 Better shifting
+  // 202607 P3104R6 Bit permutations
   values = {
-    v = 202606;
+    v = 202607;
     cxxmin = 29;
   };
+  // 201907 P0553R4 Bit operations
   values = {
     v = 201907;
     cxxmin = 20;
@@ -2682,6 +2713,23 @@ ftms = {
   values = {
     v = 202502;
     extra_cond = "defined(__glibcxx_ranges) && defined(_GLIBCXX_ASSERTIONS)";
+  };
+};
+
+ftms = {
+  name = clmul;
+  values = {
+    v = 202611;
+    cxxmin = 29;
+  };
+};
+
+ftms = {
+  name = structural_types;
+  values = {
+    v = 202611;
+    cxxmin = 26;
+    extra_cond = "__has_cpp_attribute(__gnu__::__structural_type__)";
   };
 };
 

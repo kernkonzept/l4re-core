@@ -484,6 +484,41 @@ namespace ranges
     inline constexpr bool __detail::__is_subrange<subrange<_Iter, _Sent, _Kind>> = true;
 } // namespace ranges
 
+  // Unpack a ranges::subrange into a type trait and use its value. We also verify that
+  // get is supported, i.e. iterator is copyable.
+  template<template<typename...> class _Trait, typename _Tp, typename _It, typename _St>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, ranges::subrange<_It, _St>>
+      = _Trait<_Tp, _It, _St>{};
+
+  template<template<typename...> class _Trait, typename _Tp, copyable _It, typename _St>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, ranges::subrange<_It, _St>&>
+      = _Trait<_Tp, _It, _St>{};
+
+  template<template<typename...> class _Trait, typename _Tp, copyable _It, typename _St>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, const ranges::subrange<_It, _St>>
+      = _Trait<_Tp, _It, _St>{};
+
+  template<template<typename...> class _Trait, typename _Tp, copyable _It, typename _St>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, const ranges::subrange<_It, _St>&>
+      = _Trait<_Tp, _It, _St>{};
+
+  // get(ranges::ubrange) are not marked noexcept, and thus always potentially throwing
+  template<template<typename...> class _Trait, typename _Tp, typename _It, typename _St>
+    constexpr bool __noexcept_unpack_tuple_like_v<_Trait, _Tp, ranges::subrange<_It, _St>>
+      = false;
+
+  template<template<typename...> class _Trait, typename _Tp, typename _It, typename _St>
+    constexpr bool __noexcept_unpack_tuple_like_v<_Trait, _Tp, ranges::subrange<_It, _St>&>
+      = false;
+
+  template<template<typename...> class _Trait, typename _Tp, typename _It, typename _St>
+    constexpr bool __noexcept_unpack_tuple_like_v<_Trait, _Tp, const ranges::subrange<_It, _St>>
+      = false;
+
+  template<template<typename...> class _Trait, typename _Tp, typename _It, typename _St>
+    constexpr bool __noexcept_unpack_tuple_like_v<_Trait, _Tp, const ranges::subrange<_It, _St>&>
+      = false;
+
 #if __glibcxx_tuple_like // >= C++23
   // __is_tuple_like_v is defined in <bits/stl_pair.h>.
   template<typename _It, typename _Sent, ranges::subrange_kind _Kind>
@@ -655,8 +690,9 @@ namespace ranges
 	     typename _Proj1 = identity, typename _Proj2 = identity>
       requires indirectly_comparable<iterator_t<_Range1>, iterator_t<_Range2>,
 				     _Pred, _Proj1, _Proj2>
-      [[nodiscard]]    
-      constexpr mismatch_result<iterator_t<_Range1>, iterator_t<_Range2>>
+      [[nodiscard]]
+      constexpr mismatch_result<borrowed_iterator_t<_Range1>,
+				borrowed_iterator_t<_Range2>>
       operator()(_Range1&& __r1, _Range2&& __r2, _Pred __pred = {},
 		 _Proj1 __proj1 = {}, _Proj2 __proj2 = {}) const
       {
@@ -849,6 +885,138 @@ namespace ranges
   template<typename _Iter, typename _Sent, ranges::subrange_kind _Kind>
     struct tuple_element<1, const ranges::subrange<_Iter, _Sent, _Kind>>
     { using type = _Sent; };
+
+template<typename _Tp, typename _IndexType>
+  class _Repeat_iterator;
+
+  template<typename _Tp, typename _IndexType>
+    constexpr _Repeat_iterator<_Tp, _IndexType>
+    __make_repeat_iterator(_Tp&, _IndexType);
+
+  template<typename _Tp, typename _IndexType>
+  class _Repeat_iterator
+  {
+    static auto
+    _S_difference_type()
+    {
+      if constexpr (__detail::__is_signed_integer_like<_IndexType>)
+	return _IndexType{};
+      else
+	return ranges::__detail::__to_signed_like(_IndexType{});
+    }
+
+    _Tp* _M_value = nullptr;
+    _IndexType _M_current = _IndexType();
+
+    constexpr explicit
+    _Repeat_iterator(const _Tp* __value, _IndexType __bound = _IndexType())
+    : _M_value(__value), _M_current(__bound)
+    { }
+
+  public:
+    using iterator_concept = random_access_iterator_tag;
+    using iterator_category = random_access_iterator_tag;
+    using value_type = remove_cv_t<_Tp>;
+    using difference_type = decltype(_S_difference_type());
+
+    _Repeat_iterator() = default;
+
+    constexpr _Tp&
+    operator*() const noexcept
+    { return *_M_value; }
+
+    constexpr _Repeat_iterator&
+    operator++()
+    {
+      ++_M_current;
+      return *this;
+    }
+
+    constexpr _Repeat_iterator
+    operator++(int)
+    {
+      auto __tmp = *this;
+      ++*this;
+      return __tmp;
+    }
+
+    constexpr _Repeat_iterator&
+    operator--()
+    {
+      __glibcxx_assert(_M_current > 0);
+      --_M_current;
+      return *this;
+    }
+
+    constexpr _Repeat_iterator
+    operator--(int)
+    {
+      auto __tmp = *this;
+      --*this;
+      return __tmp;
+    }
+
+    constexpr _Repeat_iterator&
+    operator+=(difference_type __n)
+    {
+      __glibcxx_assert(_M_current + __n >= 0);
+      _M_current += __n;
+      return *this;
+    }
+
+    constexpr _Repeat_iterator&
+    operator-=(difference_type __n)
+    {
+      __glibcxx_assert(_M_current - __n >= 0);
+      _M_current -= __n;
+      return *this;
+    }
+
+    constexpr _Tp&
+    operator[](difference_type __n) const noexcept
+    { return *(*this + __n); }
+
+    friend constexpr bool
+    operator==(const _Repeat_iterator& __x, const _Repeat_iterator& __y)
+    { return __x._M_current == __y._M_current; }
+
+    friend constexpr auto
+    operator<=>(const _Repeat_iterator& __x, const _Repeat_iterator& __y)
+    { return __x._M_current <=> __y._M_current; }
+
+    friend constexpr _Repeat_iterator
+    operator+(_Repeat_iterator __i, difference_type __n)
+    {
+      __i += __n;
+      return __i;
+    }
+
+    friend constexpr _Repeat_iterator
+    operator+(difference_type __n, _Repeat_iterator __i)
+    { return __i + __n; }
+
+    friend constexpr _Repeat_iterator
+    operator-(_Repeat_iterator __i, difference_type __n)
+    {
+      __i -= __n;
+      return __i;
+    }
+
+    friend constexpr difference_type
+    operator-(const _Repeat_iterator& __x, const _Repeat_iterator& __y)
+    {
+      return (static_cast<difference_type>(__x._M_current)
+	      - static_cast<difference_type>(__y._M_current));
+    }
+
+    friend constexpr _Repeat_iterator<_Tp, _IndexType>
+    __make_repeat_iterator<_Tp, _IndexType>(_Tp&, _IndexType);
+  };
+
+  template<typename _Tp, typename _IndexType>
+    constexpr _Repeat_iterator<_Tp, _IndexType>
+    __make_repeat_iterator(_Tp& __tp, _IndexType __bound)
+    { return _Repeat_iterator<_Tp, _IndexType>(std::addressof(__tp), __bound); }
 
 _GLIBCXX_END_NAMESPACE_VERSION
 } // namespace std

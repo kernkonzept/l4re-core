@@ -54,6 +54,7 @@
 #define __glibcxx_want_ranges_zip
 #define __glibcxx_want_tuple_like
 #define __glibcxx_want_constrained_equality
+#define __glibcxx_want_structural_types
 #include <bits/version.h>
 
 namespace std _GLIBCXX_VISIBILITY(default)
@@ -239,7 +240,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
    * (which contains the @c Tail).
    */
   template<size_t _Idx, typename _Head, typename... _Tail>
-    struct _Tuple_impl<_Idx, _Head, _Tail...>
+    struct _GLIBCXX_STRUCTURAL _Tuple_impl<_Idx, _Head, _Tail...>
     : public _Tuple_impl<_Idx + 1, _Tail...>,
       private _Head_base<_Idx, _Head>
     {
@@ -504,7 +505,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 
   // Basis case of inheritance recursion.
   template<size_t _Idx, typename _Head>
-    struct _Tuple_impl<_Idx, _Head>
+    struct _GLIBCXX_STRUCTURAL _Tuple_impl<_Idx, _Head>
     : private _Head_base<_Idx, _Head>
     {
       template<size_t, typename...> friend struct _Tuple_impl;
@@ -1950,7 +1951,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 #pragma GCC diagnostic ignored "-Winvalid-specialization"
   // Explicit specialization, zero-element tuple.
   template<>
-    class tuple<>
+    class _GLIBCXX_STRUCTURAL tuple<>
     {
     public:
       // We need the default since we're going to define no-op
@@ -2029,7 +2030,8 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
   /// Partial specialization, 2-element tuple.
   /// Includes construction and assignment from a pair.
   template<typename _T1, typename _T2>
-    class tuple<_T1, _T2> : public _Tuple_impl<0, _T1, _T2>
+    class _GLIBCXX_STRUCTURAL tuple<_T1, _T2>
+    : public _Tuple_impl<0, _T1, _T2>
     {
       typedef _Tuple_impl<0, _T1, _T2> _Inherited;
 
@@ -2096,8 +2098,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       /// @cond undocumented
 #undef __glibcxx_no_dangling_refs
       // Error if construction from _U1 and _U2 would create a dangling ref.
-#if __has_builtin(__reference_constructs_from_temporary) \
-      && defined _GLIBCXX_DEBUG
+#if __has_builtin(__reference_constructs_from_temporary)
 # define __glibcxx_no_dangling_refs(_U1, _U2) \
   static_assert(!__reference_constructs_from_temporary(_T1, _U1) \
 	       && !__reference_constructs_from_temporary(_T2, _U2), \
@@ -2463,22 +2464,23 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     __enable_if_t<(__i >= sizeof...(_Types))>
     __get_helper(const tuple<_Types...>&) = delete;
 
+  // Declared in bits/stl_pair.h
   /// Return a reference to the ith element of a tuple.
   template<size_t __i, typename... _Elements>
     constexpr __tuple_element_t<__i, tuple<_Elements...>>&
-    get(tuple<_Elements...>& __t) noexcept
+    ::std::get(tuple<_Elements...>& __t) noexcept
     { return std::__get_helper<__i>(__t); }
 
   /// Return a const reference to the ith element of a const tuple.
   template<size_t __i, typename... _Elements>
     constexpr const __tuple_element_t<__i, tuple<_Elements...>>&
-    get(const tuple<_Elements...>& __t) noexcept
+    ::std::get(const tuple<_Elements...>& __t) noexcept
     { return std::__get_helper<__i>(__t); }
 
   /// Return an rvalue reference to the ith element of a tuple rvalue.
   template<size_t __i, typename... _Elements>
     constexpr __tuple_element_t<__i, tuple<_Elements...>>&&
-    get(tuple<_Elements...>&& __t) noexcept
+    ::std::get(tuple<_Elements...>&& __t) noexcept
     {
       typedef __tuple_element_t<__i, tuple<_Elements...>> __element_type;
       return std::forward<__element_type>(std::__get_helper<__i>(__t));
@@ -2487,18 +2489,11 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
   /// Return a const rvalue reference to the ith element of a const tuple rvalue.
   template<size_t __i, typename... _Elements>
     constexpr const __tuple_element_t<__i, tuple<_Elements...>>&&
-    get(const tuple<_Elements...>&& __t) noexcept
+    ::std::get(const tuple<_Elements...>&& __t) noexcept
     {
       typedef __tuple_element_t<__i, tuple<_Elements...>> __element_type;
       return std::forward<const __element_type>(std::__get_helper<__i>(__t));
     }
-
-  /// @cond undocumented
-  // Deleted overload chosen for invalid indices.
-  template<size_t __i, typename... _Elements>
-    constexpr __enable_if_t<(__i >= sizeof...(_Elements))>
-    get(const tuple<_Elements...>&) = delete;
-  /// @endcond
 
 #ifdef __cpp_lib_tuples_by_type // C++ >= 14
   /// Return a reference to the unique element of type _Tp of a tuple.
@@ -2913,31 +2908,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	second(std::forward<_Args2>(std::get<_Indexes2>(__tuple2))...)
       { }
 
-#if defined(__cpp_lib_apply) || defined(__cpp_lib_make_from_tuple) // C++ >= 17
-  // Unpack a std::tuple into a type trait and use its value.
-  // For cv std::tuple<_Up> the result is _Trait<_Tp, cv _Up...>::value.
-  // For cv std::tuple<_Up>& the result is _Trait<_Tp, cv _Up&...>::value.
-  // Otherwise the result is false (because we don't know if std::get throws).
-  template<template<typename...> class _Trait, typename _Tp, typename _Tuple>
-    inline constexpr bool __unpack_std_tuple = false;
-
-  template<template<typename...> class _Trait, typename _Tp, typename... _Up>
-    inline constexpr bool __unpack_std_tuple<_Trait, _Tp, tuple<_Up...>>
-      = _Trait<_Tp, _Up...>::value;
-
-  template<template<typename...> class _Trait, typename _Tp, typename... _Up>
-    inline constexpr bool __unpack_std_tuple<_Trait, _Tp, tuple<_Up...>&>
-      = _Trait<_Tp, _Up&...>::value;
-
-  template<template<typename...> class _Trait, typename _Tp, typename... _Up>
-    inline constexpr bool __unpack_std_tuple<_Trait, _Tp, const tuple<_Up...>>
-      = _Trait<_Tp, const _Up...>::value;
-
-  template<template<typename...> class _Trait, typename _Tp, typename... _Up>
-    inline constexpr bool __unpack_std_tuple<_Trait, _Tp, const tuple<_Up...>&>
-      = _Trait<_Tp, const _Up&...>::value;
-#endif
-
 #ifdef __cpp_lib_apply // C++ >= 17
   template <typename _Fn, typename _Tuple, size_t... _Idx>
     constexpr decltype(auto)
@@ -2952,9 +2922,14 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 #else
   template <typename _Fn, typename _Tuple>
 #endif
-    constexpr decltype(auto)
+    constexpr auto
     apply(_Fn&& __f, _Tuple&& __t)
-    noexcept(__unpack_std_tuple<is_nothrow_invocable, _Fn, _Tuple>)
+    noexcept(__noexcept_unpack_tuple_like_v<is_nothrow_invocable, _Fn, _Tuple>)
+#if __glibcxx_apply >= 202506L // >= C++26
+    -> apply_result_t<_Fn, _Tuple>
+#else
+    -> decltype(auto)
+#endif
     {
       using _Indices
 	= make_index_sequence<tuple_size_v<remove_reference_t<_Tuple>>>;
@@ -2965,24 +2940,16 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 #endif
 
 #ifdef __cpp_lib_make_from_tuple // C++ >= 17
-  template <typename _Tp, typename _Tuple, typename _Seq
-	      = make_index_sequence<tuple_size_v<remove_reference_t<_Tuple>>>>
-    constexpr bool __can_make_from_tuple = false;
-
-  // _GLIBCXX_RESOLVE_LIB_DEFECTS
-  // 3528. make_from_tuple can perform (the equivalent of) a C-style cast
-  template <typename _Tp, typename _Tuple, size_t... _Idx>
-    constexpr bool __can_make_from_tuple<_Tp, _Tuple, index_sequence<_Idx...>>
-      = is_constructible_v<_Tp,
-			   decltype(std::get<_Idx>(std::declval<_Tuple>()))...>;
-
   template <typename _Tp, typename _Tuple, size_t... _Idx>
     constexpr _Tp
     __make_from_tuple_impl(_Tuple&& __t, index_sequence<_Idx...>)
     {
-      static_assert(__can_make_from_tuple<_Tp, _Tuple, index_sequence<_Idx...>>);
+      static_assert(__unpack_tuple_like_v<is_constructible, _Tp, _Tuple>);
       return _Tp(std::get<_Idx>(std::forward<_Tuple>(__t))...);
     }
+
+  // _GLIBCXX_RESOLVE_LIB_DEFECTS
+  // 3528. make_from_tuple can perform (the equivalent of) a C-style cast
 
 #if __cpp_lib_tuple_like // >= C++23
   template <typename _Tp, __tuple_like _Tuple>
@@ -2991,12 +2958,12 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 #endif
     constexpr auto
     make_from_tuple(_Tuple&& __t)
-    noexcept(__unpack_std_tuple<is_nothrow_constructible, _Tp, _Tuple>)
+    noexcept(__noexcept_unpack_tuple_like_v<is_nothrow_constructible, _Tp, _Tuple>)
 #ifdef __cpp_concepts // >= C++20
     -> _Tp
-    requires __can_make_from_tuple<_Tp, _Tuple>
+    requires __unpack_tuple_like_v<is_constructible, _Tp, _Tuple>
 #else
-    -> __enable_if_t<__can_make_from_tuple<_Tp, _Tuple>, _Tp>
+    -> __enable_if_t<__unpack_tuple_like_v<is_constructible, _Tp, _Tuple>, _Tp>
 #endif
     {
       constexpr size_t __n = tuple_size_v<remove_reference_t<_Tuple>>;

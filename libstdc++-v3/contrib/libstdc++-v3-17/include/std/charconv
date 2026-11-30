@@ -97,18 +97,24 @@ namespace __detail
   // and to_chars<unsigned> will all use the same code, and so will
   // to_chars<long> when sizeof(int) == sizeof(long).
   template<typename _Tp>
-    struct __to_chars_unsigned_type : __make_unsigned_selector_base
+    constexpr auto
+    __to_chars_unsigned_type()
     {
-      using _UInts = _List<unsigned int, unsigned long, unsigned long long
+      if constexpr (sizeof(_Tp) <= sizeof(unsigned int))
+	return __type_identity<unsigned int>{};
+      else if constexpr (sizeof(_Tp) <= sizeof(unsigned long))
+	return __type_identity<unsigned long>{};
+      else if constexpr (sizeof(_Tp) <= sizeof(unsigned long long))
+	return __type_identity<unsigned long long>{};
 #if __SIZEOF_INT128__ > __SIZEOF_LONG_LONG__
-	, unsigned __int128
+      else if constexpr (sizeof(_Tp) <= sizeof(unsigned __int128))
+	return __type_identity<unsigned __int128>{};
 #endif
-	>;
-      using type = typename __select<sizeof(_Tp), _UInts>::__type;
-    };
+    }
 
   template<typename _Tp>
-    using __unsigned_least_t = typename __to_chars_unsigned_type<_Tp>::type;
+    using __unsigned_least_t
+      = typename decltype(__to_chars_unsigned_type<_Tp>())::type;
 
   // Generic implementation for arbitrary bases.
   // Defined in <bits/charconv.h>.
@@ -242,12 +248,21 @@ namespace __detail
 
       if constexpr (__gnu_cxx::__int_traits<_Tp>::__digits <= 16)
 	{
+#if __cpp_0o_octals >= 202611L
+	  __len = __val > 0o77777u ? 6u
+	    : __val > 0o7777u ? 5u
+	    : __val > 0o777u ? 4u
+	    : __val > 0o77u ? 3u
+	    : __val > 0o7u ? 2u
+	    : 1u;
+#else
 	  __len = __val > 077777u ? 6u
 	    : __val > 07777u ? 5u
 	    : __val > 0777u ? 4u
 	    : __val > 077u ? 3u
 	    : __val > 07u ? 2u
 	    : 1u;
+#endif
 	}
       else
 	__len = (__to_chars_len_2(__val) + 2) / 3;
@@ -260,7 +275,7 @@ namespace __detail
 	}
 
       unsigned __pos = __len - 1;
-      while (__val >= 0100)
+      while (__val >= 8 * 8)
 	{
 	  auto __num = __val & 7;
 	  __val >>= 3;
@@ -270,7 +285,7 @@ namespace __detail
 	  __first[__pos - 1] = '0' + __num;
 	  __pos -= 2;
 	}
-      if (__val >= 010)
+      if (__val >= 8)
 	{
 	  auto const __num = __val & 7;
 	  __val >>= 3;

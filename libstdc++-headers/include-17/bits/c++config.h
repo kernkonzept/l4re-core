@@ -46,7 +46,7 @@
 
 // The datestamp of the C++ library in compressed ISO date format.
 #undef __GLIBCXX__ /* The testsuite defines it to 99999999 to block PCH.  */
-#define __GLIBCXX__ 20260927
+#define __GLIBCXX__ 20261206
 
 // Macros for various attributes.
 //   _GLIBCXX_PURE
@@ -938,6 +938,14 @@ namespace __gnu_cxx
 #if __cpp_explicit_this_parameter \
   || (__cplusplus >= 201103L && __GNUC__ >= 14 && !defined(_GLIBCXX_CLANG))
 # define _GLIBCXX_EXPLICIT_THIS_PARAMETER 202110L
+#endif
+
+// Which class types are by fiat structural in C++26 despite containing
+// private/protected bases or non-static data members.
+#if __cplusplus > 202302L && __has_cpp_attribute(__gnu__::__structural_type__)
+# define _GLIBCXX_STRUCTURAL [[__gnu__::__structural_type__]]
+#else
+# define _GLIBCXX_STRUCTURAL
 #endif
 
 // Mark code that should be ignored by the compiler, but seen by Doxygen.

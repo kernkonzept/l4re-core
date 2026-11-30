@@ -133,6 +133,13 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     constexpr const __tuple_element_t<__i, tuple<_Elements...>>&&
     get(const tuple<_Elements...>&& __t) noexcept;
 
+  /// @cond undocumented
+  // Deleted overload chosen for invalid indices.
+  template<size_t __i, typename... _Elements>
+    constexpr __enable_if_t<(__i >= sizeof...(_Elements))>
+    get(const tuple<_Elements...>&) = delete;
+  /// @endcond
+
   template<size_t _Int, typename _Tp, size_t _Nm>
     constexpr _Tp&
     get(array<_Tp, _Nm>&) noexcept;
@@ -233,7 +240,90 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       }
     };
 #endif // lib concepts
-  /// @endcond
+
+#if defined(__glibcxx_apply) || defined(__glibcxx_make_from_tuple) // >= C++17
+  // Unpack a std::tuple into a type trait and use its value.
+  template<template<typename...> class _Trait, typename _Tp, typename... _Up>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, tuple<_Up...>>
+      = _Trait<_Tp, _Up...>{};
+
+  template<template<typename...> class _Trait, typename _Tp, typename... _Up>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, tuple<_Up...>&>
+      = _Trait<_Tp, _Up&...>{};
+
+  template<template<typename...> class _Trait, typename _Tp, typename... _Up>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, const tuple<_Up...>>
+      = _Trait<_Tp, const _Up...>{};
+
+  template<template<typename...> class _Trait, typename _Tp, typename... _Up>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, const tuple<_Up...>&>
+      = _Trait<_Tp, const _Up&...>{};
+
+  // Unpack a std::pair into a type trait and use its value.
+  template<template<typename...> class _Trait, typename _Tp, typename _Fp, typename _Sp>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, pair<_Fp, _Sp>>
+      = _Trait<_Tp, _Fp, _Sp>{};
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Fp, typename _Sp>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, pair<_Fp, _Sp>&>
+      = _Trait<_Tp, _Fp&, _Sp&>{};
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Fp, typename _Sp>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, const pair<_Fp, _Sp>>
+      = _Trait<_Tp, const _Fp, const _Sp>{};
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Fp, typename _Sp>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, const pair<_Fp, _Sp>&>
+      = _Trait<_Tp, const _Fp&, const _Sp&>{};
+
+  namespace __detail
+  {
+    template<template<typename...> class _Trait, typename _Tp, typename _Up, size_t... _Ids>
+      constexpr auto
+      __apply_repeated_arg(index_sequence<_Ids...>)
+      { return _Trait<_Tp, decltype(((void)_Ids, std::declval<_Up>()))...>{}; }
+  }
+
+  // Unpack a std::array into a type trait and use its value.
+  template<template<typename...> class _Trait, typename _Tp, typename _Up, size_t _Nm>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, array<_Up, _Nm>>
+      = __detail::__apply_repeated_arg<_Trait, _Tp, _Up>(make_index_sequence<_Nm>{});
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Up, size_t _Nm>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, array<_Up, _Nm>&>
+      = __detail::__apply_repeated_arg<_Trait, _Tp, _Up&>(make_index_sequence<_Nm>{});
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Up, size_t _Nm>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, const array<_Up, _Nm>>
+      = __detail::__apply_repeated_arg<_Trait, _Tp, const _Up>(make_index_sequence<_Nm>{});
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Up, size_t _Nm>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, const array<_Up, _Nm>&>
+      = __detail::__apply_repeated_arg<_Trait, _Tp, const _Up&>(make_index_sequence<_Nm>{});
+#endif // >= C++17 
+
+#if __glibcxx_tuple_like >= 202311 // >= C++26
+  // Unpack a std::complex into type trait and use it value.
+  // Assume that real()/imag() does not throw.
+  template<template<typename...> class _Trait, typename _Tp, typename _Up>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, complex<_Up>>
+      = _Trait<_Tp, _Up, _Up>{};
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Up>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, complex<_Up>&>
+      = _Trait<_Tp, _Up&, _Up&>{};
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Up>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, const complex<_Up>>
+      = _Trait<_Tp, const _Up, const _Up>{};
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Up>
+    constexpr auto __unpack_tuple_like_impl<_Trait, _Tp, const complex<_Up>&>
+      = _Trait<_Tp, const _Up&, const _Up&>{};
+#endif // >= C++26
+
+  // __is_tuple_like<subrange> is defined in <bits/ranges_util.h>.
+/// @endcond
 #endif // C++11
 
   /// @cond undocumented
@@ -726,8 +816,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 
       /// @cond undocumented
       // Error if construction from _U1 and _U2 would create a dangling ref.
-#if __has_builtin(__reference_constructs_from_temporary) \
-      && defined _GLIBCXX_DEBUG
+#if __has_builtin(__reference_constructs_from_temporary)
 # define __glibcxx_no_dangling_refs(_U1, _U2) \
   static_assert(!__reference_constructs_from_temporary(_T1, _U1) \
 	       && !__reference_constructs_from_temporary(_T2, _U2), \
@@ -1285,24 +1374,23 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 
   template<size_t _Int, class _Tp1, class _Tp2>
     constexpr typename tuple_element<_Int, pair<_Tp1, _Tp2>>::type&
-    get(pair<_Tp1, _Tp2>& __in) noexcept
+    ::std::get(pair<_Tp1, _Tp2>& __in) noexcept
     { return __pair_get<_Int>::__get(__in); }
 
   template<size_t _Int, class _Tp1, class _Tp2>
     constexpr typename tuple_element<_Int, pair<_Tp1, _Tp2>>::type&&
-    get(pair<_Tp1, _Tp2>&& __in) noexcept
+    ::std::get(pair<_Tp1, _Tp2>&& __in) noexcept
     { return __pair_get<_Int>::__move_get(std::move(__in)); }
 
   template<size_t _Int, class _Tp1, class _Tp2>
     constexpr const typename tuple_element<_Int, pair<_Tp1, _Tp2>>::type&
-    get(const pair<_Tp1, _Tp2>& __in) noexcept
+    ::std::get(const pair<_Tp1, _Tp2>& __in) noexcept
     { return __pair_get<_Int>::__const_get(__in); }
 
   template<size_t _Int, class _Tp1, class _Tp2>
     constexpr const typename tuple_element<_Int, pair<_Tp1, _Tp2>>::type&&
-    get(const pair<_Tp1, _Tp2>&& __in) noexcept
+    ::std::get(const pair<_Tp1, _Tp2>&& __in) noexcept
     { return __pair_get<_Int>::__const_move_get(std::move(__in)); }
-
 
 #ifdef __glibcxx_tuples_by_type // C++ >= 14
   template <typename _Tp, typename _Up>

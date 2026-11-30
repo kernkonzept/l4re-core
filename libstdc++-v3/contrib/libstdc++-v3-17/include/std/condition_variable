@@ -114,6 +114,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     // _GLIBCXX_RESOLVE_LIB_DEFECTS
     // 4301. condition_variable{_any}::wait_{for, until} should take timeout by value
 
+#ifndef BID_VARIANT_FLAG_NOFPU
 #ifdef _GLIBCXX_USE_PTHREAD_COND_CLOCKWAIT
     template<typename _Duration>
       cv_status
@@ -152,6 +153,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	  return cv_status::no_timeout;
 	return cv_status::timeout;
       }
+#endif // BID_VARIANT_FLAG_NOFPU
 
     template<typename _Clock, typename _Duration, typename _Predicate>
       bool
@@ -165,6 +167,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	return true;
       }
 
+#ifndef BID_VARIANT_FLAG_NOFPU
     template<typename _Rep, typename _Period>
       cv_status
       wait_for(unique_lock<mutex>& __lock,
@@ -190,6 +193,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 			  chrono::__detail::ceil<__dur>(__rtime),
 			  std::move(__p));
       }
+#endif // BID_VARIANT_FLAG_NOFPU
 
     native_handle_type
     native_handle()
