@@ -20,7 +20,12 @@
   // returns false (0). On normal completion safe_memcpy returns true (1).
   .type   safe_memcpy, @function
 safe_memcpy:
+  or      t0, a0, a1
+  andi    t1, t0, 3
+  bnez    t1, 6f
 #if __riscv_xlen == 64
+  andi    t1, t0, 7
+  bnez    t1, 4f
   // Bulk copy 16-byte chunks (2 doublewords).
   li      t1, 16
   bltu    a2, t1, 2f
